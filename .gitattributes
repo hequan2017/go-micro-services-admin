@@ -1,0 +1,11 @@
+# 所有文本文件统一用 LF 换行，在哪个平台上检出都一样。
+# 否则 Windows 上按 CRLF 检出之后，gofmt 会把每个 Go 文件都报成"格式不对"，shell 脚本也没法在 Linux 上运行。
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary

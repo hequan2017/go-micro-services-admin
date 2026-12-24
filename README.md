@@ -190,7 +190,21 @@ pnpm dev
 bash scripts/smoke.sh
 ```
 
-对着 admin-api 把登录、权限、增删改查、错误码、登出失效走一遍，43 项全部通过说明后端是好的。可以用 `BASE`、`ADMIN_USER`、`ADMIN_PASS` 覆盖默认值。
+对着 admin-api 把登录、权限、增删改查、错误码、登出失效走一遍，64 项全部通过说明后端是好的。可以用 `BASE`、`ADMIN_USER`、`ADMIN_PASS` 覆盖默认值。
+
+### 5. 运行测试
+
+```bash
+cd backend
+go build ./... && go vet ./... && go test ./...
+```
+
+单元测试不需要任何外部服务。数据层的测试（种子数据、超级管理员保护、状态字段）需要真实的 MySQL，默认跳过。要跑的话把 `GOMS_TEST_DSN` 指向一个可以随便写的库：库名必须以 `goms_test_` 开头（测试会清空里面的表），库不存在会自动创建。
+
+```bash
+GOMS_TEST_DSN='root:pass@tcp(127.0.0.1:3306)/goms_test_system'  go test ./rpc/system/internal/model/...
+GOMS_TEST_DSN='root:pass@tcp(127.0.0.1:3306)/goms_test_example' go test ./rpc/example/internal/model/...
+```
 
 ## 权限模型
 
@@ -200,8 +214,10 @@ bash scripts/smoke.sh
 
 - 菜单有三种类型：**目录**、**菜单**（一个页面）、**按钮**（页面上的一个操作）。
 - **权限码挂在菜单上**，形如 `system:user:create`。目录通常没有权限码，菜单可以有一个"查看"权限码，按钮必须有自己的权限码。
+- 按钮被**禁用**后，它代表的权限码不再授予任何人；目录和菜单的"隐藏"只影响侧边栏显示。
 - 角色绑定一组菜单；用户拥有若干角色，权限取并集。
 - 编码为 `admin` 的角色是内置的超级管理员，不受权限码限制，也不能删除。
+- **超级管理员这条线只有超级管理员自己能碰**：分配超级管理员角色、修改超级管理员的资料和密码、启停或删除超级管理员，都要求操作者本身就是超级管理员。所以只有"用户管理"权限的人没法把自己提成超级管理员。系统也始终会保留至少一个启用的超级管理员。
 
 后端每个接口在 logic 里声明自己需要的权限码：
 
@@ -257,7 +273,7 @@ if err := l.svcCtx.Checker.Assert(l.ctx, perm.UserCreate); err != nil {
    goctl api go --api admin.api --dir . --style go_zero --home ../../.goctl
    ```
 
-   goctl 不会覆盖已有的文件，只生成新接口的 handler、logic 和 `types.go`。logic 里记得调用 `Checker.Assert`。
+   goctl 不会覆盖已有的文件，只生成新接口的 handler、logic 和 `types.go`。它还会顺手生成一个空的 `internal/middleware/auth_middleware.go`，项目用的是 `common/middleware` 里的实现，把它删掉即可。logic 里记得调用 `Checker.Assert`。
 
 6. **在菜单管理里加一个菜单**，"组件路径"填 `src/views` 下对应的文件（例如 `order/list/index`），前端会按菜单自动注册路由；再给它分配"查看"按钮和权限码。
 
@@ -298,7 +314,10 @@ admin-api 启动时会先等 RPC 连接就绪（最多 10 秒）再开始对外�
 token 已经失效，或者登录已过期。如果页面提示"获取用户信息失败"，是后端依赖暂时不可用，稍后重新登录即可。
 
 **端口被占用。**
-配套服务的端口在 `deploy/.env` 里改；后端三个服务的端口在各自的 yaml 里改，前端代理地址在 `frontend/vite.config.ts` 里改。
+配套服务的端口在 `deploy/.env` 里改；后端三个服务的端口在各自的 yaml 里改，前端代理地址在 `frontend/vite.config.ts` 里改。Nacos 有个例外：客户端固定用"服务端口 + 1000"和 Nacos 通信，改了 `NACOS_PORT` 就要把 `NACOS_GRPC_PORT` 一起改成 `NACOS_PORT + 1000`，否则服务注册不上。
+
+**RPC 端口（9101、9102）能从别的机器访问到。**
+RPC 服务之间靠内网互信，本身不做登录校验，调用者的身份是 admin-api 放在请求头里带过去的。能连上这两个端口就等于能直接读写数据，所以部署时**只让 admin-api 所在的内网能访问它们**，不要把端口映射到公网，也不要在云主机的安全组里放开通行。
 
 ## 约定
 
