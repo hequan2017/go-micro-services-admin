@@ -1,0 +1,284 @@
+syntax = "proto3";
+
+package system;
+
+option go_package = "./pb";
+
+// ==================== 认证 ====================
+
+message LoginReq {
+  string username = 1;
+  string password = 2;
+}
+message LoginResp {
+  uint64 user_id = 1;
+  string username = 2;
+  string nickname = 3;
+}
+
+// GetProfile 返回用户信息、可见菜单树和权限码，前端据此渲染导航和按钮。
+message GetProfileReq {
+  uint64 user_id = 1;
+}
+message GetProfileResp {
+  User user = 1;
+  repeated Menu menus = 2;
+  repeated string perms = 3;
+  bool is_super_admin = 4;
+}
+
+// GetUserPerms 供 API 层做接口级权限校验。
+message GetUserPermsReq {
+  uint64 user_id = 1;
+}
+message GetUserPermsResp {
+  repeated string perms = 1;
+  bool is_super_admin = 2;
+}
+
+// ==================== 用户 ====================
+
+message User {
+  uint64 id = 1;
+  string username = 2;
+  string nickname = 3;
+  string email = 4;
+  string mobile = 5;
+  string avatar = 6;
+  // 1 启用，0 禁用
+  uint32 status = 7;
+  string remark = 8;
+  repeated uint64 role_ids = 9;
+  repeated string role_names = 10;
+  // 秒级时间戳
+  int64 created_at = 11;
+  int64 updated_at = 12;
+}
+
+message UserListReq {
+  // 用户名 / 昵称模糊匹配
+  string keyword = 1;
+  // 不传表示不过滤
+  optional uint32 status = 2;
+  int64 page = 3;
+  int64 page_size = 4;
+}
+message UserListResp {
+  int64 total = 1;
+  repeated User list = 2;
+}
+
+message UserDetailReq {
+  uint64 id = 1;
+}
+message UserDetailResp {
+  User user = 1;
+}
+
+message UserCreateReq {
+  string username = 1;
+  string password = 2;
+  string nickname = 3;
+  string email = 4;
+  string mobile = 5;
+  string avatar = 6;
+  uint32 status = 7;
+  string remark = 8;
+  repeated uint64 role_ids = 9;
+}
+message UserCreateResp {
+  uint64 id = 1;
+}
+
+message UserUpdateReq {
+  uint64 id = 1;
+  string nickname = 2;
+  string email = 3;
+  string mobile = 4;
+  string avatar = 5;
+  string remark = 6;
+  repeated uint64 role_ids = 7;
+}
+message UserUpdateResp {}
+
+message UserDeleteReq {
+  uint64 id = 1;
+}
+message UserDeleteResp {}
+
+message UserSetStatusReq {
+  uint64 id = 1;
+  uint32 status = 2;
+}
+message UserSetStatusResp {}
+
+message UserResetPasswordReq {
+  uint64 id = 1;
+  string password = 2;
+}
+message UserResetPasswordResp {}
+
+// ==================== 角色 ====================
+
+message Role {
+  uint64 id = 1;
+  string name = 2;
+  // 角色编码，admin 表示超级管理员
+  string code = 3;
+  // 1 启用，0 禁用
+  uint32 status = 4;
+  int64 sort = 5;
+  string remark = 6;
+  // 秒级时间戳
+  int64 created_at = 7;
+  int64 updated_at = 8;
+}
+
+message RoleListReq {
+  // 角色名称 / 编码模糊匹配
+  string keyword = 1;
+  int64 page = 2;
+  int64 page_size = 3;
+}
+message RoleListResp {
+  int64 total = 1;
+  repeated Role list = 2;
+}
+
+message RoleDetailReq {
+  uint64 id = 1;
+}
+message RoleDetailResp {
+  Role role = 1;
+  repeated uint64 menu_ids = 2;
+}
+
+message RoleCreateReq {
+  string name = 1;
+  string code = 2;
+  uint32 status = 3;
+  int64 sort = 4;
+  string remark = 5;
+  repeated uint64 menu_ids = 6;
+}
+message RoleCreateResp {
+  uint64 id = 1;
+}
+
+message RoleUpdateReq {
+  uint64 id = 1;
+  string name = 2;
+  string code = 3;
+  uint32 status = 4;
+  int64 sort = 5;
+  string remark = 6;
+}
+message RoleUpdateResp {}
+
+message RoleDeleteReq {
+  uint64 id = 1;
+}
+message RoleDeleteResp {}
+
+message RoleSetMenusReq {
+  uint64 id = 1;
+  repeated uint64 menu_ids = 2;
+}
+message RoleSetMenusResp {}
+
+// ==================== 菜单 ====================
+
+message Menu {
+  uint64 id = 1;
+  uint64 parent_id = 2;
+  // 显示名称
+  string name = 3;
+  // 路由地址
+  string path = 4;
+  // 前端组件路径，目录和按钮为空
+  string component = 5;
+  // 1 目录，2 菜单，3 按钮
+  uint32 type = 6;
+  // 权限码，例如 system:user:create
+  string permission = 7;
+  // Element Plus 图标名
+  string icon = 8;
+  int64 sort = 9;
+  // 1 显示，0 隐藏
+  uint32 status = 10;
+  // 秒级时间戳
+  int64 created_at = 11;
+  int64 updated_at = 12;
+  repeated Menu children = 13;
+}
+
+message MenuListReq {}
+message MenuListResp {
+  repeated Menu list = 1;
+}
+
+message MenuCreateReq {
+  uint64 parent_id = 1;
+  string name = 2;
+  string path = 3;
+  string component = 4;
+  uint32 type = 5;
+  string permission = 6;
+  string icon = 7;
+  int64 sort = 8;
+  uint32 status = 9;
+}
+message MenuCreateResp {
+  uint64 id = 1;
+}
+
+message MenuUpdateReq {
+  uint64 id = 1;
+  uint64 parent_id = 2;
+  string name = 3;
+  string path = 4;
+  string component = 5;
+  uint32 type = 6;
+  string permission = 7;
+  string icon = 8;
+  int64 sort = 9;
+  uint32 status = 10;
+}
+message MenuUpdateResp {}
+
+message MenuDeleteReq {
+  uint64 id = 1;
+}
+message MenuDeleteResp {}
+
+// ==================== 服务 ====================
+
+service System {
+  // 认证
+  rpc Login(LoginReq) returns (LoginResp);
+  rpc GetProfile(GetProfileReq) returns (GetProfileResp);
+  rpc GetUserPerms(GetUserPermsReq) returns (GetUserPermsResp);
+
+  // 用户
+  rpc UserList(UserListReq) returns (UserListResp);
+  rpc UserDetail(UserDetailReq) returns (UserDetailResp);
+  rpc UserCreate(UserCreateReq) returns (UserCreateResp);
+  rpc UserUpdate(UserUpdateReq) returns (UserUpdateResp);
+  rpc UserDelete(UserDeleteReq) returns (UserDeleteResp);
+  rpc UserSetStatus(UserSetStatusReq) returns (UserSetStatusResp);
+  rpc UserResetPassword(UserResetPasswordReq) returns (UserResetPasswordResp);
+
+  // 角色
+  rpc RoleList(RoleListReq) returns (RoleListResp);
+  rpc RoleDetail(RoleDetailReq) returns (RoleDetailResp);
+  rpc RoleCreate(RoleCreateReq) returns (RoleCreateResp);
+  rpc RoleUpdate(RoleUpdateReq) returns (RoleUpdateResp);
+  rpc RoleDelete(RoleDeleteReq) returns (RoleDeleteResp);
+  rpc RoleSetMenus(RoleSetMenusReq) returns (RoleSetMenusResp);
+
+  // 菜单
+  rpc MenuList(MenuListReq) returns (MenuListResp);
+  rpc MenuCreate(MenuCreateReq) returns (MenuCreateResp);
+  rpc MenuUpdate(MenuUpdateReq) returns (MenuUpdateResp);
+  rpc MenuDelete(MenuDeleteReq) returns (MenuDeleteResp);
+}

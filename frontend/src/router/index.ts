@@ -1,0 +1,131 @@
+import { ref } from 'vue'
+import { createRouter, createWebHistory } from 'vue-router'
+import type { RouteRecordRaw } from 'vue-router'
+
+import { useUserStore } from '@/stores/user'
+import type { Menu } from '@/types'
+import { firstLeafPath, joinPath } from '@/utils/path'
+
+/** 布局路由的名字，登录后动态添加的页面都挂在它下面 */
+export const LAYOUT_ROUTE_NAME = 'layout'
+
+// 菜单里的 component 字段对应 src/views 下的文件，例如 system/user/index
+const viewModules = import.meta.glob('@/views/**/*.vue')
+
+/** 登录后的首页：取菜单树里的第一个页面，拿到菜单前先指向 403 */
+const homePath = ref('/403')
+
+const routes: RouteRecordRaw[] = [
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('@/views/login/index.vue'),
+    meta: { title: '登录', public: true },
+  },
+  {
+    path: '/403',
+    name: 'forbidden',
+    component: () => import('@/views/error/403.vue'),
+    meta: { title: '没有权限', public: true },
+  },
+  {
+    path: '/',
+    name: LAYOUT_ROUTE_NAME,
+    component: () => import('@/layouts/AdminLayout.vue'),
+    redirect: () => homePath.value,
+    // 子路由由后端返回的菜单树生成，见 addDynamicRoutes
+    children: [],
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'not-found',
+    component: () => import('@/views/error/404.vue'),
+    meta: { title: '页面不存在' },
+  },
+]
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes,
+})
+
+// ---- 动态路由 ----
+
+const addedRouteNames: string[] = []
+
+/** 把菜单树转成路由并注册到布局下面。每次调用前会先清掉上一次注册的 */
+export function addDynamicRoutes(menus: Menu[]) {
+  resetDynamicRoutes()
+  const dynamicRoutes = menus.map((menu) => toRoute(menu, ''))
+  for (const route of dynamicRoutes) {
+    addRoute(route)
+  }
+  const first = dynamicRoutes[0]
+  if (first) homePath.value = firstLeafPath(first)
+}
+
+export function resetDynamicRoutes() {
+  for (const name of addedRouteNames) {
+    router.removeRoute(name)
+  }
+  addedRouteNames.length = 0
+}
+
+function addRoute(route: RouteRecordRaw) {
+  if (typeof route.name === 'string') addedRouteNames.push(route.name)
+  router.addRoute(LAYOUT_ROUTE_NAME, route)
+}
+
+/** 目录生成带子路由的分组，菜单生成一个页面；子菜单的相对路径会拼成完整地址 */
+function toRoute(menu: Menu, basePath: string): RouteRecordRaw {
+  const path = joinPath(basePath, menu.path)
+  const name = `menu-${menu.id}`
+  const meta = { title: menu.name, icon: menu.icon }
+
+  if (menu.children?.length) {
+    const children = menu.children.map((child) => toRoute(child, path))
+    return { path, name, meta, children, redirect: firstLeafPath({ path, children }) }
+  }
+  return { path, name, meta, component: resolveView(menu.component) }
+}
+
+/** 按菜单里配置的组件路径找到页面文件；找不到时显示 404，不影响其它菜单 */
+function resolveView(component: string) {
+  const loader = viewModules[`/src/views/${component}.vue`]
+  return loader ?? (() => import('@/views/error/404.vue'))
+}
+
+// ---- 守卫 ----
+
+router.beforeEach(async (to) => {
+  const appTitle = import.meta.env.VITE_APP_TITLE
+  document.title = to.meta.title ? `${to.meta.title} · ${appTitle}` : appTitle
+
+  const userStore = useUserStore()
+
+  // 登录页、403 这类页面不需要登录；已登录的用户再去登录页，直接送回首页
+  if (to.meta.public) {
+    return to.name === 'login' && userStore.token ? { path: '/' } : true
+  }
+
+  if (!userStore.token) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
+
+  // 登录后第一次进入页面：先取用户信息和菜单，注册动态路由
+  if (!userStore.loaded) {
+    try {
+      await userStore.fetchProfile()
+    } catch {
+      userStore.reset()
+      return { path: '/login', query: { redirect: to.fullPath } }
+    }
+    addDynamicRoutes(userStore.menus)
+    // 路由是刚注册的，用同样的地址重新导航一次才会命中
+    return { path: to.fullPath, replace: true }
+  }
+
+  return true
+})
+
+export default router

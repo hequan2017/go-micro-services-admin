@@ -1,0 +1,21 @@
+Name: system.rpc
+ListenOn: 0.0.0.0:9101
+
+# system 服务独占的库。库不存在时自动创建，表结构启动时自动迁移，首次启动写入种子数据
+DataSource: root:Root123456@tcp(127.0.0.1:3306)/admin_system
+
+# Redis，存放登录会话和权限缓存，与 admin-api 共用同一个实例
+Cache:
+  Host: 127.0.0.1:6379
+  Pass: Redis123456
+
+Nacos:
+  Enabled: true
+  Hosts:
+    - 127.0.0.1:8848
+  NamespaceId: public
+  GroupName: DEFAULT_GROUP
+  Username: nacos
+  Password: nacos
+  # 注册到 Nacos 的 IP。留空时监听 0.0.0.0 会自动取内网 IP；多网卡环境建议显式指定
+  Ip: ""

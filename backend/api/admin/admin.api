@@ -1,0 +1,391 @@
+syntax = "v1"
+
+info (
+	title:  "admin-api"
+	desc:   "后台管理 API 服务：面向前端，聚合 system.rpc 和 example.rpc"
+	author: "hequan2017"
+)
+
+// ==================== 通用 ====================
+type (
+	// 分页参数，page 从 1 开始
+	PageReq {
+		Page     int64 `form:"page,default=1"`
+		PageSize int64 `form:"pageSize,default=10"`
+	}
+)
+
+// ==================== 认证 ====================
+type (
+	LoginReq {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}
+	LoginResp {
+		Token     string `json:"token"`
+		ExpiresIn int64  `json:"expiresIn"` // 有效期，秒
+	}
+	// 当前登录用户：信息 + 可见菜单树 + 权限码，前端据此渲染导航和按钮
+	ProfileResp {
+		UserId       uint64   `json:"userId"`
+		Username     string   `json:"username"`
+		Nickname     string   `json:"nickname"`
+		Avatar       string   `json:"avatar"`
+		Roles        []string `json:"roles"`
+		Perms        []string `json:"perms"`
+		IsSuperAdmin bool     `json:"isSuperAdmin"`
+		Menus        []Menu   `json:"menus"`
+	}
+)
+
+// ==================== 用户 ====================
+type (
+	User {
+		Id        uint64   `json:"id"`
+		Username  string   `json:"username"`
+		Nickname  string   `json:"nickname"`
+		Email     string   `json:"email"`
+		Mobile    string   `json:"mobile"`
+		Avatar    string   `json:"avatar"`
+		Status    uint32   `json:"status"` // 1 启用，0 禁用
+		Remark    string   `json:"remark"`
+		RoleIds   []uint64 `json:"roleIds"`
+		RoleNames []string `json:"roleNames"`
+		CreatedAt int64    `json:"createdAt"` // 秒级时间戳
+		UpdatedAt int64    `json:"updatedAt"`
+	}
+	UserListReq {
+		PageReq
+		Keyword string `form:"keyword,optional"` // 用户名 / 昵称模糊匹配
+		Status  int32  `form:"status,default=-1"` // -1 不限，1 启用，0 禁用
+	}
+	UserListResp {
+		Total int64  `json:"total"`
+		List  []User `json:"list"`
+	}
+	UserIdReq {
+		Id uint64 `path:"id"`
+	}
+	UserDetailResp {
+		User User `json:"user"`
+	}
+	UserCreateReq {
+		Username string   `json:"username"`
+		Password string   `json:"password"`
+		Nickname string   `json:"nickname"`
+		Email    string   `json:"email,optional"`
+		Mobile   string   `json:"mobile,optional"`
+		Avatar   string   `json:"avatar,optional"`
+		Status   uint32   `json:"status,optional"`
+		Remark   string   `json:"remark,optional"`
+		RoleIds  []uint64 `json:"roleIds,optional"`
+	}
+	UserCreateResp {
+		Id uint64 `json:"id"`
+	}
+	UserUpdateReq {
+		Id       uint64   `path:"id"`
+		Nickname string   `json:"nickname"`
+		Email    string   `json:"email,optional"`
+		Mobile   string   `json:"mobile,optional"`
+		Avatar   string   `json:"avatar,optional"`
+		Remark   string   `json:"remark,optional"`
+		RoleIds  []uint64 `json:"roleIds,optional"`
+	}
+	UserSetStatusReq {
+		Id     uint64 `path:"id"`
+		Status uint32 `json:"status"`
+	}
+	UserResetPasswordReq {
+		Id       uint64 `path:"id"`
+		Password string `json:"password"`
+	}
+)
+
+// ==================== 角色 ====================
+type (
+	Role {
+		Id        uint64 `json:"id"`
+		Name      string `json:"name"`
+		Code      string `json:"code"`
+		Status    uint32 `json:"status"` // 1 启用，0 禁用
+		Sort      int64  `json:"sort"`
+		Remark    string `json:"remark"`
+		CreatedAt int64  `json:"createdAt"`
+		UpdatedAt int64  `json:"updatedAt"`
+	}
+	RoleListReq {
+		PageReq
+		Keyword string `form:"keyword,optional"` // 角色名称 / 编码模糊匹配
+	}
+	RoleListResp {
+		Total int64  `json:"total"`
+		List  []Role `json:"list"`
+	}
+	RoleIdReq {
+		Id uint64 `path:"id"`
+	}
+	RoleDetailResp {
+		Role    Role     `json:"role"`
+		MenuIds []uint64 `json:"menuIds"`
+	}
+	RoleCreateReq {
+		Name    string   `json:"name"`
+		Code    string   `json:"code"`
+		Status  uint32   `json:"status,optional"`
+		Sort    int64    `json:"sort,optional"`
+		Remark  string   `json:"remark,optional"`
+		MenuIds []uint64 `json:"menuIds,optional"`
+	}
+	RoleCreateResp {
+		Id uint64 `json:"id"`
+	}
+	RoleUpdateReq {
+		Id     uint64 `path:"id"`
+		Name   string `json:"name"`
+		Code   string `json:"code"`
+		Status uint32 `json:"status,optional"`
+		Sort   int64  `json:"sort,optional"`
+		Remark string `json:"remark,optional"`
+	}
+	RoleSetMenusReq {
+		Id      uint64   `path:"id"`
+		MenuIds []uint64 `json:"menuIds"`
+	}
+)
+
+// ==================== 菜单 ====================
+type (
+	Menu {
+		Id         uint64 `json:"id"`
+		ParentId   uint64 `json:"parentId"`
+		Name       string `json:"name"` // 显示名称
+		Path       string `json:"path"` // 路由地址
+		Component  string `json:"component"` // 前端组件路径，目录和按钮为空
+		Type       uint32 `json:"type"` // 1 目录，2 菜单，3 按钮
+		Permission string `json:"permission"` // 权限码
+		Icon       string `json:"icon"` // Element Plus 图标名
+		Sort       int64  `json:"sort"`
+		Status     uint32 `json:"status"` // 1 显示，0 隐藏
+		CreatedAt  int64  `json:"createdAt"`
+		UpdatedAt  int64  `json:"updatedAt"`
+		Children   []Menu `json:"children"`
+	}
+	MenuListResp {
+		List []Menu `json:"list"`
+	}
+	MenuIdReq {
+		Id uint64 `path:"id"`
+	}
+	MenuCreateReq {
+		ParentId   uint64 `json:"parentId,optional"`
+		Name       string `json:"name"`
+		Path       string `json:"path,optional"`
+		Component  string `json:"component,optional"`
+		Type       uint32 `json:"type"`
+		Permission string `json:"permission,optional"`
+		Icon       string `json:"icon,optional"`
+		Sort       int64  `json:"sort,optional"`
+		Status     uint32 `json:"status,optional"`
+	}
+	MenuCreateResp {
+		Id uint64 `json:"id"`
+	}
+	MenuUpdateReq {
+		Id         uint64 `path:"id"`
+		ParentId   uint64 `json:"parentId,optional"`
+		Name       string `json:"name"`
+		Path       string `json:"path,optional"`
+		Component  string `json:"component,optional"`
+		Type       uint32 `json:"type"`
+		Permission string `json:"permission,optional"`
+		Icon       string `json:"icon,optional"`
+		Sort       int64  `json:"sort,optional"`
+		Status     uint32 `json:"status,optional"`
+	}
+)
+
+// ==================== 示例：文章 ====================
+type (
+	Article {
+		Id        uint64 `json:"id"`
+		Title     string `json:"title"`
+		Content   string `json:"content"`
+		Status    uint32 `json:"status"` // 1 发布，0 草稿
+		CreatedAt int64  `json:"createdAt"`
+		UpdatedAt int64  `json:"updatedAt"`
+	}
+	ArticleListReq {
+		PageReq
+		Keyword string `form:"keyword,optional"` // 标题模糊匹配
+	}
+	ArticleListResp {
+		Total int64     `json:"total"`
+		List  []Article `json:"list"`
+	}
+	ArticleIdReq {
+		Id uint64 `path:"id"`
+	}
+	ArticleDetailResp {
+		Article Article `json:"article"`
+	}
+	ArticleCreateReq {
+		Title   string `json:"title"`
+		Content string `json:"content,optional"`
+		Status  uint32 `json:"status,optional"`
+	}
+	ArticleCreateResp {
+		Id uint64 `json:"id"`
+	}
+	ArticleUpdateReq {
+		Id      uint64 `path:"id"`
+		Title   string `json:"title"`
+		Content string `json:"content,optional"`
+		Status  uint32 `json:"status,optional"`
+	}
+)
+
+// ==================== 路由 ====================
+// 登录不需要 token
+@server (
+	prefix: /api/v1
+	group:  auth
+)
+service admin-api {
+	@doc "登录"
+	@handler login
+	post /auth/login (LoginReq) returns (LoginResp)
+}
+
+// 其余接口都经过 Auth 中间件：校验 token、检查会话、注入当前用户
+@server (
+	prefix:     /api/v1
+	group:      auth
+	middleware: Auth
+)
+service admin-api {
+	@doc "登出"
+	@handler logout
+	post /auth/logout
+
+	@doc "当前用户信息"
+	@handler profile
+	get /auth/profile returns (ProfileResp)
+}
+
+@server (
+	prefix:     /api/v1
+	group:      user
+	middleware: Auth
+)
+service admin-api {
+	@doc "用户列表"
+	@handler userList
+	get /users (UserListReq) returns (UserListResp)
+
+	@doc "用户详情"
+	@handler userDetail
+	get /users/:id (UserIdReq) returns (UserDetailResp)
+
+	@doc "新增用户"
+	@handler userCreate
+	post /users (UserCreateReq) returns (UserCreateResp)
+
+	@doc "修改用户"
+	@handler userUpdate
+	put /users/:id (UserUpdateReq)
+
+	@doc "删除用户"
+	@handler userDelete
+	delete /users/:id (UserIdReq)
+
+	@doc "启用 / 禁用用户"
+	@handler userSetStatus
+	put /users/:id/status (UserSetStatusReq)
+
+	@doc "重置密码"
+	@handler userResetPassword
+	put /users/:id/password (UserResetPasswordReq)
+}
+
+@server (
+	prefix:     /api/v1
+	group:      role
+	middleware: Auth
+)
+service admin-api {
+	@doc "角色列表"
+	@handler roleList
+	get /roles (RoleListReq) returns (RoleListResp)
+
+	@doc "角色详情"
+	@handler roleDetail
+	get /roles/:id (RoleIdReq) returns (RoleDetailResp)
+
+	@doc "新增角色"
+	@handler roleCreate
+	post /roles (RoleCreateReq) returns (RoleCreateResp)
+
+	@doc "修改角色"
+	@handler roleUpdate
+	put /roles/:id (RoleUpdateReq)
+
+	@doc "删除角色"
+	@handler roleDelete
+	delete /roles/:id (RoleIdReq)
+
+	@doc "分配菜单权限"
+	@handler roleSetMenus
+	put /roles/:id/menus (RoleSetMenusReq)
+}
+
+@server (
+	prefix:     /api/v1
+	group:      menu
+	middleware: Auth
+)
+service admin-api {
+	@doc "菜单树（管理用，包含全部菜单）"
+	@handler menuList
+	get /menus returns (MenuListResp)
+
+	@doc "新增菜单"
+	@handler menuCreate
+	post /menus (MenuCreateReq) returns (MenuCreateResp)
+
+	@doc "修改菜单"
+	@handler menuUpdate
+	put /menus/:id (MenuUpdateReq)
+
+	@doc "删除菜单"
+	@handler menuDelete
+	delete /menus/:id (MenuIdReq)
+}
+
+@server (
+	prefix:     /api/v1
+	group:      example
+	middleware: Auth
+)
+service admin-api {
+	@doc "文章列表"
+	@handler articleList
+	get /articles (ArticleListReq) returns (ArticleListResp)
+
+	@doc "文章详情"
+	@handler articleDetail
+	get /articles/:id (ArticleIdReq) returns (ArticleDetailResp)
+
+	@doc "新增文章"
+	@handler articleCreate
+	post /articles (ArticleCreateReq) returns (ArticleCreateResp)
+
+	@doc "修改文章"
+	@handler articleUpdate
+	put /articles/:id (ArticleUpdateReq)
+
+	@doc "删除文章"
+	@handler articleDelete
+	delete /articles/:id (ArticleIdReq)
+}
+

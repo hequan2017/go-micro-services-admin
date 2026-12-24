@@ -1,0 +1,247 @@
+// Package model 是 system 服务自己的数据模型：用户、角色、菜单，以及它们之间的关联。
+// 微服务里每个服务独占自己的库，别的服务只能通过 RPC 访问这里的数据。
+package model
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/hequan2017/go-micro-services-admin/common/database"
+	"github.com/hequan2017/go-micro-services-admin/common/errorx"
+	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
+)
+
+// 通用状态值
+const (
+	StatusDisabled uint32 = 0
+	StatusEnabled  uint32 = 1
+)
+
+// dummyHash 在用户不存在时也执行一次同样耗时的密码比较，避免通过响应时间探测用户名是否存在。
+var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("go-micro-services-admin"), bcrypt.DefaultCost)
+
+// HashPassword 用 bcrypt 加密明文密码。
+func HashPassword(plain string) (string, error) {
+	hashed, err := bcrypt.GenerateFromPassword([]byte(plain), bcrypt.DefaultCost)
+	return string(hashed), errorx.Wrap(err)
+}
+
+// VerifyPassword 校验明文密码。hash 为空时与 dummyHash 比较，结果恒为 false，但耗时相同。
+func VerifyPassword(hash, plain string) bool {
+	if hash == "" {
+		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(plain))
+		return false
+	}
+	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(plain)) == nil
+}
+
+// User 是后台用户表。
+type User struct {
+	ID       uint64 `gorm:"primaryKey" json:"id"`
+	Username string `gorm:"type:varchar(64);uniqueIndex;not null" json:"username"`
+	// bcrypt 哈希，不返回给前端
+	Password string `gorm:"type:varchar(100);not null" json:"-"`
+	Nickname string `gorm:"type:varchar(64);not null;default:''" json:"nickname"`
+	Email    string `gorm:"type:varchar(128);not null;default:''" json:"email"`
+	Mobile   string `gorm:"type:varchar(32);not null;default:''" json:"mobile"`
+	Avatar   string `gorm:"type:varchar(255);not null;default:''" json:"avatar"`
+	// 1 启用，0 禁用
+	Status uint32 `gorm:"type:tinyint unsigned;not null;default:1" json:"status"`
+	Remark string `gorm:"type:varchar(255);not null;default:''" json:"remark"`
+	// 多对多，中间表 user_roles(user_id, role_id)。用 Preload("Roles") 加载
+	Roles []Role `gorm:"many2many:user_roles;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" json:"roles,omitempty"`
+
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+func (User) TableName() string {
+	return "users"
+}
+
+// UserModel 封装 User 表的读写。方法返回的错误都是 *errorx.CodeError，
+// 找不到记录时返回 errorx.ErrNotFound，上层可以直接透传给调用方。
+type UserModel struct {
+	db *gorm.DB
+}
+
+// NewUserModel 创建数据访问对象。
+func NewUserModel(db *gorm.DB) *UserModel {
+	return &UserModel{db: db}
+}
+
+// UserQuery 是列表查询条件，Offset / Limit 用 database.Pagination 计算。
+type UserQuery struct {
+	// 用户名 / 昵称模糊匹配
+	Keyword string
+	// nil 表示不过滤
+	Status *uint32
+	Offset int
+	Limit  int
+}
+
+// List 分页查询用户（带角色），按 ID 倒序。
+func (m *UserModel) List(ctx context.Context, q UserQuery) (users []*User, total int64, err error) {
+	db := m.db.WithContext(ctx).Model(&User{})
+	if q.Keyword != "" {
+		pattern := "%" + q.Keyword + "%"
+		db = db.Where("username LIKE ? OR nickname LIKE ?", pattern, pattern)
+	}
+	if q.Status != nil {
+		db = db.Where("status = ?", *q.Status)
+	}
+
+	if err = db.Count(&total).Error; err != nil {
+		return nil, 0, errorx.Wrap(err)
+	}
+	// 角色按 sort、id 排序，保证每次返回的顺序稳定
+	err = db.Preload("Roles", func(db *gorm.DB) *gorm.DB {
+		return db.Order("sort ASC, id ASC")
+	}).Order("id DESC").Offset(q.Offset).Limit(q.Limit).Find(&users).Error
+	if err != nil {
+		return nil, 0, errorx.Wrap(err)
+	}
+	return users, total, nil
+}
+
+// FindById 按 ID 查询（带角色），不存在时返回 errorx.ErrNotFound。
+func (m *UserModel) FindById(ctx context.Context, id uint64) (*User, error) {
+	var user User
+	err := m.db.WithContext(ctx).Preload("Roles", func(db *gorm.DB) *gorm.DB {
+		return db.Order("sort ASC, id ASC")
+	}).First(&user, id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, errorx.ErrNotFound
+	}
+	if err != nil {
+		return nil, errorx.Wrap(err)
+	}
+	return &user, nil
+}
+
+// FindByUsername 按用户名查询，不存在时返回 errorx.ErrNotFound。
+func (m *UserModel) FindByUsername(ctx context.Context, username string) (*User, error) {
+	var user User
+	err := m.db.WithContext(ctx).Where("username = ?", username).First(&user).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, errorx.ErrNotFound
+	}
+	if err != nil {
+		return nil, errorx.Wrap(err)
+	}
+	return &user, nil
+}
+
+// ExistsByUsername 判断用户名是否已被占用，excludeID 大于 0 时排除这个 ID（用于修改时判重）。
+func (m *UserModel) ExistsByUsername(ctx context.Context, username string, excludeID uint64) (bool, error) {
+	db := m.db.WithContext(ctx).Model(&User{}).Where("username = ?", username)
+	if excludeID > 0 {
+		db = db.Where("id <> ?", excludeID)
+	}
+	return exists(db)
+}
+
+// CountByRole 返回拥有指定角色的用户数，删除角色前用它判断是否还有用户在使用。
+func (m *UserModel) CountByRole(ctx context.Context, roleID uint64) (int64, error) {
+	var count int64
+	err := m.db.WithContext(ctx).Table("user_roles").Where("role_id = ?", roleID).Count(&count).Error
+	return count, errorx.Wrap(err)
+}
+
+// CountEnabledByRoleCode 返回拥有指定角色、且处于启用状态的用户数，
+// 用来保证系统里始终留着一个能用的超级管理员。
+func (m *UserModel) CountEnabledByRoleCode(ctx context.Context, code string) (int64, error) {
+	var count int64
+	err := m.db.WithContext(ctx).
+		Table("user_roles AS ur").
+		Joins("JOIN roles AS r ON r.id = ur.role_id").
+		Joins("JOIN users AS u ON u.id = ur.user_id").
+		Where("r.code = ? AND u.status = ?", code, StatusEnabled).
+		Count(&count).Error
+	return count, errorx.Wrap(err)
+}
+
+// Insert 新增用户并绑定角色，ID 写回 user.ID。
+func (m *UserModel) Insert(ctx context.Context, user *User, roles []Role) error {
+	err := m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(user).Error; err != nil {
+			return err
+		}
+		if len(roles) == 0 {
+			return nil
+		}
+		return tx.Model(user).Association("Roles").Append(&roles)
+	})
+	if database.IsDuplicateKey(err) {
+		return errorx.New(errorx.CodeAlreadyExists, "用户名已存在")
+	}
+	return errorx.Wrap(err)
+}
+
+// Update 修改昵称、邮箱、手机、头像、备注，并整体替换角色绑定。
+func (m *UserModel) Update(ctx context.Context, user *User, roles []Role) error {
+	err := m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Model(&User{}).Where("id = ?", user.ID).
+			Select("nickname", "email", "mobile", "avatar", "remark").
+			Updates(user).Error; err != nil {
+			return err
+		}
+		return tx.Model(user).Association("Roles").Replace(&roles)
+	})
+	return errorx.Wrap(err)
+}
+
+// UpdateStatus 启用或禁用用户。
+func (m *UserModel) UpdateStatus(ctx context.Context, id uint64, status uint32) error {
+	err := m.db.WithContext(ctx).Model(&User{}).Where("id = ?", id).Update("status", status).Error
+	return errorx.Wrap(err)
+}
+
+// UpdatePassword 保存新的密码哈希。
+func (m *UserModel) UpdatePassword(ctx context.Context, id uint64, password string) error {
+	err := m.db.WithContext(ctx).Model(&User{}).Where("id = ?", id).Update("password", password).Error
+	return errorx.Wrap(err)
+}
+
+// Delete 删除用户。Select("Roles") 让 GORM 同时清掉 user_roles 里的关联。
+func (m *UserModel) Delete(ctx context.Context, id uint64) error {
+	err := m.db.WithContext(ctx).Select("Roles").Delete(&User{}, id).Error
+	return errorx.Wrap(err)
+}
+
+// FindRoleCodes 返回用户拥有的、处于启用状态的角色编码。
+func (m *UserModel) FindRoleCodes(ctx context.Context, userID uint64) ([]string, error) {
+	var codes []string
+	err := m.db.WithContext(ctx).
+		Table("user_roles AS ur").
+		Joins("JOIN roles AS r ON r.id = ur.role_id").
+		Where("ur.user_id = ? AND r.status = ?", userID, StatusEnabled).
+		Distinct().
+		Pluck("r.code", &codes).Error
+	return codes, errorx.Wrap(err)
+}
+
+// FindPermissions 返回用户的全部权限码，来自其启用角色绑定的菜单（菜单和按钮的 permission 字段）。
+func (m *UserModel) FindPermissions(ctx context.Context, userID uint64) ([]string, error) {
+	var perms []string
+	err := m.db.WithContext(ctx).
+		Table("user_roles AS ur").
+		Joins("JOIN roles AS r ON r.id = ur.role_id").
+		Joins("JOIN role_menus AS rm ON rm.role_id = ur.role_id").
+		Joins("JOIN menus AS m ON m.id = rm.menu_id").
+		Where("ur.user_id = ? AND r.status = ? AND m.permission <> ''", userID, StatusEnabled).
+		Distinct().
+		Pluck("m.permission", &perms).Error
+	return perms, errorx.Wrap(err)
+}
+
+// exists 是 Count 的简化封装：只关心有没有记录。
+func exists(db *gorm.DB) (bool, error) {
+	var count int64
+	if err := db.Count(&count).Error; err != nil {
+		return false, errorx.Wrap(err)
+	}
+	return count > 0, nil
+}

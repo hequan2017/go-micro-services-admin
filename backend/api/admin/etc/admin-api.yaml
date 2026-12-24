@@ -1,0 +1,30 @@
+Name: admin-api
+Host: 0.0.0.0
+Port: 8888
+
+# access token 的签名密钥和有效期（秒）。生产环境务必更换密钥，
+# 可以写成 ${ADMIN_JWT_SECRET} 从环境变量读取
+Auth:
+  AccessSecret: change-me-in-production-use-a-long-random-secret
+  AccessExpire: 86400
+
+# Redis，存放登录会话和权限缓存，与 system.rpc 共用同一个实例
+Cache:
+  Host: 127.0.0.1:6379
+  Pass: Redis123456
+
+# Nacos 注册中心。Enabled 为 true 时，下面两个 RPC 的连接地址由它生成
+Nacos:
+  Enabled: true
+  Hosts:
+    - 127.0.0.1:8848
+  NamespaceId: public
+  GroupName: DEFAULT_GROUP
+  Username: nacos
+  Password: nacos
+
+# RPC 客户端，单位毫秒
+SystemRpc:
+  Timeout: 2000
+ExampleRpc:
+  Timeout: 2000

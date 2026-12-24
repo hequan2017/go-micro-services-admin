@@ -1,0 +1,64 @@
+/* 全局样式：页面骨架，以及对 Element Plus 的少量补充 */
+
+:root {
+  --app-sidebar-width: 220px;
+  --app-sidebar-collapsed-width: 64px;
+  --app-header-height: 56px;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family:
+    'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background-color: var(--el-bg-color-page);
+  color: var(--el-text-color-primary);
+}
+
+/* ---- 列表页通用结构 ---- */
+
+/* 搜索区 */
+.search-form {
+  margin-bottom: 4px;
+}
+
+.search-form .el-form-item {
+  margin-bottom: 12px;
+}
+
+/* 表格上方的工具条：左边放说明，右边放操作按钮 */
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+/* 分页 */
+.pagination {
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+/* 表格里不换行的操作列 */
+.table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.table-actions .el-button + .el-button {
+  margin-left: 0;
+}
+
+/* 表格里并排显示的标签 */
+.tag-gap + .tag-gap {
+  margin-left: 6px;
+}

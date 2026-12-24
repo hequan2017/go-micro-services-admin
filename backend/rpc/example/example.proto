@@ -1,0 +1,66 @@
+syntax = "proto3";
+
+package example;
+
+option go_package = "./pb";
+
+// 示例业务：单表 CRUD + 分页。新增业务服务时可以整个复制这个目录来改。
+
+message Article {
+  uint64 id = 1;
+  string title = 2;
+  string content = 3;
+  // 1 发布，0 草稿
+  uint32 status = 4;
+  // 秒级时间戳
+  int64 created_at = 5;
+  int64 updated_at = 6;
+}
+
+message ArticleListReq {
+  // 标题模糊匹配
+  string keyword = 1;
+  int64 page = 2;
+  int64 page_size = 3;
+}
+message ArticleListResp {
+  int64 total = 1;
+  repeated Article list = 2;
+}
+
+message ArticleDetailReq {
+  uint64 id = 1;
+}
+message ArticleDetailResp {
+  Article article = 1;
+}
+
+message ArticleCreateReq {
+  string title = 1;
+  string content = 2;
+  uint32 status = 3;
+}
+message ArticleCreateResp {
+  uint64 id = 1;
+}
+
+message ArticleUpdateReq {
+  uint64 id = 1;
+  string title = 2;
+  string content = 3;
+  uint32 status = 4;
+}
+message ArticleUpdateResp {}
+
+message ArticleDeleteReq {
+  uint64 id = 1;
+}
+message ArticleDeleteResp {}
+
+service Example {
+  rpc ArticleList(ArticleListReq) returns (ArticleListResp);
+  rpc ArticleDetail(ArticleDetailReq) returns (ArticleDetailResp);
+  rpc ArticleCreate(ArticleCreateReq) returns (ArticleCreateResp);
+  rpc ArticleUpdate(ArticleUpdateReq) returns (ArticleUpdateResp);
+  rpc ArticleDelete(ArticleDeleteReq) returns (ArticleDeleteResp);
+}
