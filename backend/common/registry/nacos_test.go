@@ -80,14 +80,14 @@ func TestWarnIfProxied(t *testing.T) {
 	logx.SetWriter(logx.NewWriter(&buf))
 	defer logx.SetWriter(original)
 
-	warnIfProxied("system.rpc", []string{"192.168.112.138:8848", "10.0.0.5:8848", "127.0.0.1:8848"})
+	warnIfProxied("system.rpc", []string{"192.168.1.10:8848", "10.0.0.5:8848", "127.0.0.1:8848"})
 	// 同一个地址第二次出现时不再提醒
-	warnIfProxied("example.rpc", []string{"192.168.112.138:8848"})
+	warnIfProxied("example.rpc", []string{"192.168.1.10:8848"})
 
 	output := buf.String()
 	assert.Equal(t, 1, strings.Count(output, "through an HTTP proxy"), output)
 	assert.Contains(t, output, "system.rpc")
-	assert.Contains(t, output, "192.168.112.138:8848")
+	assert.Contains(t, output, "192.168.1.10:8848")
 }
 
 func TestWarnIfProxiedWithoutProxy(t *testing.T) {
