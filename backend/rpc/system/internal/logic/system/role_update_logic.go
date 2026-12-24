@@ -2,7 +2,6 @@ package systemlogic
 
 import (
 	"context"
-	"strings"
 
 	"github.com/hequan2017/go-micro-services-admin/common/auth"
 	"github.com/hequan2017/go-micro-services-admin/common/errorx"
@@ -38,6 +37,14 @@ func (l *RoleUpdateLogic) RoleUpdate(in *pb.RoleUpdateReq) (*pb.RoleUpdateResp, 
 	if err != nil {
 		return nil, err
 	}
+	// 内置的超级管理员角色只有超级管理员能改
+	if err := requireSuperAdmin(l.ctx, l.svcCtx, role.Code == auth.SuperAdminRole); err != nil {
+		return nil, err
+	}
+	remark, err := validateOptionalText(in.Remark, "备注", maxRemarkLength)
+	if err != nil {
+		return nil, err
+	}
 
 	if role.Code == auth.SuperAdminRole {
 		// 内置的超级管理员角色不能改编码，也不能停用
@@ -63,7 +70,7 @@ func (l *RoleUpdateLogic) RoleUpdate(in *pb.RoleUpdateReq) (*pb.RoleUpdateResp, 
 	role.Code = in.Code
 	role.Status = normalizeStatus(in.Status)
 	role.Sort = in.Sort
-	role.Remark = strings.TrimSpace(in.Remark)
+	role.Remark = remark
 	if err := l.svcCtx.Roles.Update(l.ctx, role); err != nil {
 		return nil, err
 	}

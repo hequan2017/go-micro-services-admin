@@ -2,7 +2,6 @@ package systemlogic
 
 import (
 	"context"
-	"strings"
 
 	"github.com/hequan2017/go-micro-services-admin/common/errorx"
 	"github.com/hequan2017/go-micro-services-admin/rpc/system/internal/model"
@@ -35,6 +34,10 @@ func (l *RoleCreateLogic) RoleCreate(in *pb.RoleCreateReq) (*pb.RoleCreateResp, 
 	if err := validateRoleCode(in.Code); err != nil {
 		return nil, err
 	}
+	remark, err := validateOptionalText(in.Remark, "备注", maxRemarkLength)
+	if err != nil {
+		return nil, err
+	}
 	menus, err := loadMenus(l.ctx, l.svcCtx, in.MenuIds)
 	if err != nil {
 		return nil, err
@@ -53,7 +56,7 @@ func (l *RoleCreateLogic) RoleCreate(in *pb.RoleCreateReq) (*pb.RoleCreateResp, 
 		Code:   in.Code,
 		Status: normalizeStatus(in.Status),
 		Sort:   in.Sort,
-		Remark: strings.TrimSpace(in.Remark),
+		Remark: remark,
 	}
 	if err := l.svcCtx.Roles.Insert(l.ctx, role, menus); err != nil {
 		return nil, err

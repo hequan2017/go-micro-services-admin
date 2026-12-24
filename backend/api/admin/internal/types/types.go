@@ -15,7 +15,7 @@ type Article struct {
 type ArticleCreateReq struct {
 	Title   string `json:"title"`
 	Content string `json:"content,optional"`
-	Status  uint32 `json:"status,optional"`
+	Status  uint32 `json:"status,optional"` // 1 发布，0 草稿；不传按草稿
 }
 
 type ArticleCreateResp struct {
@@ -82,7 +82,7 @@ type MenuCreateReq struct {
 	Permission string `json:"permission,optional"`
 	Icon       string `json:"icon,optional"`
 	Sort       int64  `json:"sort,optional"`
-	Status     uint32 `json:"status,optional"`
+	Status     uint32 `json:"status,optional,default=1"` // 1 显示，0 隐藏；不传默认显示
 }
 
 type MenuCreateResp struct {
@@ -107,7 +107,7 @@ type MenuUpdateReq struct {
 	Permission string `json:"permission,optional"`
 	Icon       string `json:"icon,optional"`
 	Sort       int64  `json:"sort,optional"`
-	Status     uint32 `json:"status,optional"`
+	Status     uint32 `json:"status,optional,default=1"` // 1 显示，0 隐藏；不传默认显示
 }
 
 type PageReq struct {
@@ -140,7 +140,7 @@ type Role struct {
 type RoleCreateReq struct {
 	Name    string   `json:"name"`
 	Code    string   `json:"code"`
-	Status  uint32   `json:"status,optional"`
+	Status  uint32   `json:"status,optional,default=1"` // 1 启用，0 禁用；不传默认启用
 	Sort    int64    `json:"sort,optional"`
 	Remark  string   `json:"remark,optional"`
 	MenuIds []uint64 `json:"menuIds,optional"`
@@ -178,7 +178,7 @@ type RoleUpdateReq struct {
 	Id     uint64 `path:"id"`
 	Name   string `json:"name"`
 	Code   string `json:"code"`
-	Status uint32 `json:"status,optional"`
+	Status uint32 `json:"status,optional,default=1"` // 1 启用，0 禁用；不传默认启用
 	Sort   int64  `json:"sort,optional"`
 	Remark string `json:"remark,optional"`
 }
@@ -205,7 +205,7 @@ type UserCreateReq struct {
 	Email    string   `json:"email,optional"`
 	Mobile   string   `json:"mobile,optional"`
 	Avatar   string   `json:"avatar,optional"`
-	Status   uint32   `json:"status,optional"`
+	Status   uint32   `json:"status,optional,default=1"` // 1 启用，0 禁用；不传默认启用
 	Remark   string   `json:"remark,optional"`
 	RoleIds  []uint64 `json:"roleIds,optional"`
 }

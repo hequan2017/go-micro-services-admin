@@ -2,11 +2,8 @@ package systemlogic
 
 import (
 	"context"
-	"slices"
-	"strings"
 
 	"github.com/hequan2017/go-micro-services-admin/common/auth"
-	"github.com/hequan2017/go-micro-services-admin/rpc/system/internal/model"
 	"github.com/hequan2017/go-micro-services-admin/rpc/system/internal/svc"
 	"github.com/hequan2017/go-micro-services-admin/rpc/system/pb"
 
@@ -33,6 +30,22 @@ func (l *UserUpdateLogic) UserUpdate(in *pb.UserUpdateReq) (*pb.UserUpdateResp, 
 	if err != nil {
 		return nil, err
 	}
+	email, err := validateEmail(in.Email)
+	if err != nil {
+		return nil, err
+	}
+	mobile, err := validateMobile(in.Mobile)
+	if err != nil {
+		return nil, err
+	}
+	avatar, err := validateOptionalText(in.Avatar, "头像", maxAvatarLength)
+	if err != nil {
+		return nil, err
+	}
+	remark, err := validateOptionalText(in.Remark, "备注", maxRemarkLength)
+	if err != nil {
+		return nil, err
+	}
 
 	user, err := l.svcCtx.Users.FindById(l.ctx, in.Id)
 	if err != nil {
@@ -42,20 +55,22 @@ func (l *UserUpdateLogic) UserUpdate(in *pb.UserUpdateReq) (*pb.UserUpdateResp, 
 	if err != nil {
 		return nil, err
 	}
+	// 改一个超级管理员，或者要把别人提成超级管理员，都只能由超级管理员来做
+	if err := requireSuperAdmin(l.ctx, l.svcCtx,
+		isSuperAdmin(user) || hasRole(roles, auth.SuperAdminRole)); err != nil {
+		return nil, err
+	}
 
 	// 改完之后不再是超级管理员时，要保证还有人顶着
-	stillSuperAdmin := slices.ContainsFunc(roles, func(role model.Role) bool {
-		return role.Code == auth.SuperAdminRole
-	})
-	if err := protectLastSuperAdmin(l.ctx, l.svcCtx, user, !stillSuperAdmin); err != nil {
+	if err := protectLastSuperAdmin(l.ctx, l.svcCtx, user, !hasRole(roles, auth.SuperAdminRole)); err != nil {
 		return nil, err
 	}
 
 	user.Nickname = nickname
-	user.Email = strings.TrimSpace(in.Email)
-	user.Mobile = strings.TrimSpace(in.Mobile)
-	user.Avatar = in.Avatar
-	user.Remark = strings.TrimSpace(in.Remark)
+	user.Email = email
+	user.Mobile = mobile
+	user.Avatar = avatar
+	user.Remark = remark
 	if err := l.svcCtx.Users.Update(l.ctx, user, roles); err != nil {
 		return nil, err
 	}

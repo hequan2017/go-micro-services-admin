@@ -34,8 +34,8 @@ type Menu struct {
 	// Element Plus 图标名
 	Icon string `gorm:"type:varchar(64);not null;default:''" json:"icon"`
 	Sort int64  `gorm:"type:bigint;not null;default:0" json:"sort"`
-	// 1 显示，0 隐藏
-	Status    uint32    `gorm:"type:tinyint unsigned;not null;default:1" json:"status"`
+	// 1 显示，0 隐藏。不加 default:1 的原因见 User.Status
+	Status    uint32    `gorm:"type:tinyint unsigned;not null" json:"status"`
 	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt time.Time `json:"updatedAt"`
 }
@@ -95,6 +95,16 @@ func (m *MenuModel) CountChildren(ctx context.Context, parentID uint64) (int64, 
 // ExistsPermission 判断权限码是否已被占用，excludeID 大于 0 时排除这个 ID（用于修改时判重）。
 func (m *MenuModel) ExistsPermission(ctx context.Context, permission string, excludeID uint64) (bool, error) {
 	db := m.db.WithContext(ctx).Model(&Menu{}).Where("permission = ?", permission)
+	if excludeID > 0 {
+		db = db.Where("id <> ?", excludeID)
+	}
+	return exists(db)
+}
+
+// ExistsPath 判断同一个上级下是否已经有相同路由地址的菜单，
+// excludeID 大于 0 时排除这个 ID（用于修改时判重）。
+func (m *MenuModel) ExistsPath(ctx context.Context, parentID uint64, path string, excludeID uint64) (bool, error) {
+	db := m.db.WithContext(ctx).Model(&Menu{}).Where("parent_id = ? AND path = ?", parentID, path)
 	if excludeID > 0 {
 		db = db.Where("id <> ?", excludeID)
 	}

@@ -2,8 +2,8 @@ package systemlogic
 
 import (
 	"context"
-	"strings"
 
+	"github.com/hequan2017/go-micro-services-admin/common/auth"
 	"github.com/hequan2017/go-micro-services-admin/common/errorx"
 	"github.com/hequan2017/go-micro-services-admin/rpc/system/internal/model"
 	"github.com/hequan2017/go-micro-services-admin/rpc/system/internal/svc"
@@ -38,8 +38,28 @@ func (l *UserCreateLogic) UserCreate(in *pb.UserCreateReq) (*pb.UserCreateResp, 
 	if err != nil {
 		return nil, err
 	}
+	email, err := validateEmail(in.Email)
+	if err != nil {
+		return nil, err
+	}
+	mobile, err := validateMobile(in.Mobile)
+	if err != nil {
+		return nil, err
+	}
+	avatar, err := validateOptionalText(in.Avatar, "头像", maxAvatarLength)
+	if err != nil {
+		return nil, err
+	}
+	remark, err := validateOptionalText(in.Remark, "备注", maxRemarkLength)
+	if err != nil {
+		return nil, err
+	}
 	roles, err := loadRoles(l.ctx, l.svcCtx, in.RoleIds)
 	if err != nil {
+		return nil, err
+	}
+	// 超级管理员角色只能由超级管理员来分配
+	if err := requireSuperAdmin(l.ctx, l.svcCtx, hasRole(roles, auth.SuperAdminRole)); err != nil {
 		return nil, err
 	}
 
@@ -60,11 +80,11 @@ func (l *UserCreateLogic) UserCreate(in *pb.UserCreateReq) (*pb.UserCreateResp, 
 		Username: in.Username,
 		Password: password,
 		Nickname: nickname,
-		Email:    strings.TrimSpace(in.Email),
-		Mobile:   strings.TrimSpace(in.Mobile),
-		Avatar:   in.Avatar,
+		Email:    email,
+		Mobile:   mobile,
+		Avatar:   avatar,
 		Status:   normalizeStatus(in.Status),
-		Remark:   strings.TrimSpace(in.Remark),
+		Remark:   remark,
 	}
 	if err := l.svcCtx.Users.Insert(l.ctx, user, roles); err != nil {
 		return nil, err
