@@ -144,6 +144,9 @@ func (b *targetBuilder) Build(target resolver.Target, cc resolver.ClientConn, op
 		return nil, fmt.Errorf("nacos: no connection info for %q, use NacosConf.Target to create the target", service)
 	}
 	conf := value.(NacosConf)
+	if len(conf.Hosts) == 0 {
+		return nil, fmt.Errorf("nacos: Nacos.Hosts is empty, cannot resolve %q", service)
+	}
 
 	delegate := resolver.Get(nacosScheme)
 	if delegate == nil {
