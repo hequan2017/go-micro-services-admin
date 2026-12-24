@@ -20,12 +20,18 @@ export function useList<T, F extends object>(
   const pageSize = ref(10)
   const filters = reactive<F>({ ...defaultFilters })
 
+  // 每次请求递增的序号。响应回来时序号已经不是最新，说明期间又发过请求，这次的结果直接丢弃，
+  // 否则先发后到的旧响应会把新结果盖掉
+  let seq = 0
+
   async function load() {
+    const current = ++seq
     loading.value = true
     try {
       // filters 经 reactive 包装后类型和 F 对不上，这里断言回去
       const params = { ...filters, page: page.value, pageSize: pageSize.value } as F & PageReq
       const data = await fetcher(params)
+      if (current !== seq) return
       // 当前页已经没有数据时（比如删掉了最后一页唯一的一条），退到最后一个有数据的页
       const lastPage = Math.max(1, Math.ceil(data.total / pageSize.value))
       if (data.list.length === 0 && page.value > lastPage) {
@@ -37,7 +43,8 @@ export function useList<T, F extends object>(
     } catch {
       // 已由请求拦截器提示，这里只需要让页面恢复到可操作状态
     } finally {
-      loading.value = false
+      // 已经被更新的请求取代时不动 loading，让它跟着最新的那个请求走
+      if (current === seq) loading.value = false
     }
   }
 
@@ -50,6 +57,11 @@ export function useList<T, F extends object>(
 
   /** 清空筛选条件并重新查询 */
   function resetFilters() {
+    // 筛选条件不都在默认值里（比如在页面上选出来的"状态"），只做 Object.assign 的话它们会留下来
+    const target = filters as Record<string, unknown>
+    for (const key of Object.keys(target)) {
+      if (!(key in defaultFilters)) delete target[key]
+    }
     Object.assign(filters, defaultFilters)
     search()
   }

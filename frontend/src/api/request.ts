@@ -56,6 +56,18 @@ instance.interceptors.response.use(
     // 带上当前地址，方便重新登录后跳回来。
     // 页面上常常同时发出好几个请求，登录失效时会一起收到 401，提示和跳转只做一次
     if (status === 401 && currentRoute.path !== '/login') {
+      // 这个请求是用旧 token 发出去的，返回之前用户已经重新登录：当作普通失败处理，
+      // 不能把新登录的状态清掉、把人再踢回登录页
+      const requestAuth: unknown = error.config?.headers?.Authorization
+      const currentToken = getToken()
+      if (
+        typeof requestAuth === 'string' &&
+        currentToken &&
+        requestAuth !== `Bearer ${currentToken}`
+      ) {
+        return Promise.reject(new ApiError(CODE_UNAUTHORIZED, body?.msg ?? '未登录'))
+      }
+
       useUserStore().reset()
       resetDynamicRoutes()
       if (!redirectingToLogin) {
