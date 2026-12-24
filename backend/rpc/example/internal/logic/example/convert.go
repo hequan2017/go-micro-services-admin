@@ -31,3 +31,19 @@ func validateTitle(title string) error {
 	}
 	return nil
 }
+
+// validateContent 校验内容不超过列结构允许的长度，否则要到写库时才会报错。
+func validateContent(content string) error {
+	if len(content) > model.MaxContentLength {
+		return errorx.Newf(errorx.CodeInvalidParam, "内容太长，请精简到 %d 字以内", model.MaxContentLength/3)
+	}
+	return nil
+}
+
+// normalizeStatus 把状态归一到"发布"或"草稿"，其它值都当作草稿。
+func normalizeStatus(status uint32) uint32 {
+	if status == model.StatusPublished {
+		return model.StatusPublished
+	}
+	return model.StatusDraft
+}

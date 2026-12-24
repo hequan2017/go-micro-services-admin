@@ -29,11 +29,14 @@ func (l *ArticleCreateLogic) ArticleCreate(in *pb.ArticleCreateReq) (*pb.Article
 	if err := validateTitle(in.Title); err != nil {
 		return nil, err
 	}
+	if err := validateContent(in.Content); err != nil {
+		return nil, err
+	}
 
 	article := &model.Article{
 		Title:   in.Title,
 		Content: in.Content,
-		Status:  in.Status,
+		Status:  normalizeStatus(in.Status),
 	}
 	if err := l.svcCtx.Articles.Insert(l.ctx, article); err != nil {
 		return nil, err

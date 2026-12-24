@@ -1,7 +1,11 @@
 package model
 
 import (
+	"errors"
+	"time"
+
 	"github.com/hequan2017/go-micro-services-admin/common/auth"
+	"github.com/hequan2017/go-micro-services-admin/common/database"
 	"github.com/hequan2017/go-micro-services-admin/common/errorx"
 	"gorm.io/gorm"
 )
@@ -9,31 +13,63 @@ import (
 // DefaultPassword 是种子账号的初始密码，正式环境请登录后修改。
 const DefaultPassword = "123456"
 
+// seedLockName 是写种子数据时用的 MySQL 命名锁，多个实例同时启动时只让一个来初始化。
+const seedLockName = "goms:seed:system"
+
 // Seed 在用户表为空时写入初始数据：两个角色、菜单和按钮权限、超级管理员 admin、只有查看权限的 demo。
-// 幂等，可以每次启动都调用。之后再要加菜单，直接在界面上操作即可。
+// 可以每次启动都调用：表里已经有角色或菜单时直接沿用，不会重复插入，也不会改动已有的数据。
+// 之后再要加菜单，直接在界面上操作即可。
 func Seed(db *gorm.DB) error {
-	var count int64
-	if err := db.Model(&User{}).Count(&count).Error; err != nil {
+	return database.WithNamedLock(db, seedLockName, 30*time.Second, func() error {
+		return seed(db)
+	})
+}
+
+func seed(db *gorm.DB) error {
+	var userCount int64
+	if err := db.Model(&User{}).Count(&userCount).Error; err != nil {
 		return errorx.Wrap(err)
 	}
-	if count > 0 {
+	// 有用户说明初始化过了，什么都不做：在界面上删掉的演示账号不会在重启后又回来
+	if userCount > 0 {
 		return nil
 	}
 
-	err := db.Transaction(func(tx *gorm.DB) error {
-		roles := []Role{
-			{Name: "超级管理员", Code: auth.SuperAdminRole, Status: StatusEnabled, Sort: 1, Remark: "内置角色，拥有全部权限"},
-			{Name: "访客", Code: "viewer", Status: StatusEnabled, Sort: 2, Remark: "演示用，只能查看，不能修改"},
+	// 用户表是空的，但角色和菜单可能还在（比如手工清过表）。这两张表按原样沿用：
+	// 角色编码有唯一索引，重复插入会直接失败；菜单没有唯一键，重复插入会得到两棵一样的树。
+	return db.Transaction(func(tx *gorm.DB) error {
+		adminRole := &Role{Name: "超级管理员", Code: auth.SuperAdminRole, Status: StatusEnabled, Sort: 1,
+			Remark: "内置角色，拥有全部权限"}
+		viewerRole := &Role{Name: "访客", Code: "viewer", Status: StatusEnabled, Sort: 2,
+			Remark: "演示用，只能查看，不能修改"}
+		adminCreated, err := ensureRole(tx, adminRole)
+		if err != nil {
+			return err
 		}
-		if err := tx.Create(&roles).Error; err != nil {
+		viewerCreated, err := ensureRole(tx, viewerRole)
+		if err != nil {
 			return err
 		}
 
 		// all 是全部菜单（含按钮），navigable 只有目录和菜单
 		var all, navigable []Menu
-		for i, top := range menuTree {
-			if err := insertMenuSeed(tx, top, 0, int64(i+1), &all, &navigable); err != nil {
-				return err
+		var menuCount int64
+		if err := tx.Model(&Menu{}).Count(&menuCount).Error; err != nil {
+			return err
+		}
+		if menuCount == 0 {
+			for i, top := range menuTree {
+				if err := insertMenuSeed(tx, top, 0, int64(i+1), &all, &navigable); err != nil {
+					return err
+				}
+			}
+		} else if err := tx.Order("sort ASC, id ASC").Find(&all).Error; err != nil {
+			return err
+		} else {
+			for _, menu := range all {
+				if menu.Type != MenuTypeButton {
+					navigable = append(navigable, menu)
+				}
 			}
 		}
 
@@ -51,21 +87,41 @@ func Seed(db *gorm.DB) error {
 		if err := tx.Create(&demo).Error; err != nil {
 			return err
 		}
+		adminRoles, viewerRoles := []Role{*adminRole}, []Role{*viewerRole}
+		if err := tx.Model(&admin).Association("Roles").Append(&adminRoles); err != nil {
+			return err
+		}
+		if err := tx.Model(&demo).Association("Roles").Append(&viewerRoles); err != nil {
+			return err
+		}
 
-		superAdmins, viewers := roles[:1], roles[1:]
-		if err := tx.Model(&admin).Association("Roles").Append(&superAdmins); err != nil {
-			return err
+		// 超级管理员绑定全部菜单，访客只绑定目录和菜单，没有按钮。
+		// 只给这次新建的角色绑定，表里原有的角色保留它自己的菜单配置。
+		if adminCreated {
+			if err := tx.Model(adminRole).Association("Menus").Replace(&all); err != nil {
+				return err
+			}
 		}
-		if err := tx.Model(&demo).Association("Roles").Append(&viewers); err != nil {
-			return err
+		if viewerCreated {
+			if err := tx.Model(viewerRole).Association("Menus").Replace(&navigable); err != nil {
+				return err
+			}
 		}
-		// 超级管理员绑定全部菜单，访客只绑定目录和菜单，没有按钮
-		if err := tx.Model(&roles[0]).Association("Menus").Replace(&all); err != nil {
-			return err
-		}
-		return tx.Model(&roles[1]).Association("Menus").Replace(&navigable)
+		return nil
 	})
-	return errorx.Wrap(err)
+}
+
+// ensureRole 按编码找到角色，找不到才创建，返回这个角色是不是这次新建的。
+// 不用 FirstOrCreate：它会把结构体里所有非零字段都当成查询条件。
+func ensureRole(tx *gorm.DB, role *Role) (bool, error) {
+	err := tx.Where("code = ?", role.Code).First(role).Error
+	if err == nil {
+		return false, nil
+	}
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return false, err
+	}
+	return true, tx.Create(role).Error
 }
 
 // menuSeed 描述一个菜单节点、它下面的按钮权限和子菜单。
