@@ -8,6 +8,7 @@
 package errorx
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -33,6 +34,8 @@ const (
 	CodeUnauthorized = 40100 // 未登录或登录已失效
 	CodeForbidden    = 40300 // 没有操作权限
 	CodeNotFound     = 40400 // 记录不存在
+	// 499 不是标准状态码，借自 nginx：请求在完成前被调用方取消（浏览器关闭、刷新页面）
+	CodeClientClosed = 49900 // 调用方取消了请求
 
 	// 5xx：服务端错误
 	CodeServerError        = 50000 // 服务器内部错误
@@ -73,8 +76,8 @@ func Newf(code int, format string, a ...any) *CodeError {
 	return New(code, fmt.Sprintf(format, a...))
 }
 
-// Wrap 把任意错误归一成 CodeError：已经是 CodeError 的原样返回，
-// 其余的（数据库、Redis 等基础设施错误）归为服务器内部错误并保留原因。
+// Wrap 把任意错误归一成 CodeError：已经是 CodeError 的原样返回；
+// context 错误按"调用方取消"和"超时"归类；其余的（数据库、Redis 等基础设施错误）归为服务器内部错误并保留原因。
 func Wrap(err error) error {
 	if err == nil {
 		return nil
@@ -83,7 +86,7 @@ func Wrap(err error) error {
 	if errors.As(err, &ce) {
 		return err
 	}
-	return New(CodeServerError, "服务器内部错误").WithCause(err)
+	return fromContextError(err)
 }
 
 // WithCause 记录内部原因，方便排查；不会出现在返回给前端的内容里。
@@ -114,8 +117,8 @@ func (e *CodeError) HTTPStatus() int {
 	return s
 }
 
-// From 把任意错误归一成 *CodeError：gRPC 错误会还原业务码，
-// 未知错误归为服务器内部错误并保留原因。
+// From 把任意错误归一成 *CodeError：gRPC 错误会还原业务码；
+// context 错误按"调用方取消"和"超时"归类；其余的归为服务器内部错误并保留原因。
 func From(err error) *CodeError {
 	if err == nil {
 		return nil
@@ -127,7 +130,20 @@ func From(err error) *CodeError {
 	if st, ok := status.FromError(err); ok {
 		return fromGrpcStatus(st)
 	}
-	return New(CodeServerError, "服务器内部错误").WithCause(err)
+	return fromContextError(err)
+}
+
+// fromContextError 把裸的 context 错误归成业务码，其余的归为服务器内部错误。
+// 被调用方取消的请求不算服务端出错，所以单独给了一个 499。
+func fromContextError(err error) *CodeError {
+	switch {
+	case errors.Is(err, context.Canceled):
+		return New(CodeClientClosed, "请求已被调用方取消")
+	case errors.Is(err, context.DeadlineExceeded):
+		return New(CodeGatewayTimeout, "依赖的服务响应超时").WithCause(err)
+	default:
+		return New(CodeServerError, "服务器内部错误").WithCause(err)
+	}
 }
 
 // ToGrpcError 把错误编码成 gRPC status，业务码放在 details 里，调用方用 FromGrpcError 还原。
@@ -160,7 +176,8 @@ func FromGrpcError(err error) error {
 	}
 	st, ok := status.FromError(err)
 	if !ok {
-		return err
+		// 连接还没建立就超时或者被取消时，grpc 返回的是原始的 context 错误，不是 status
+		return fromContextError(err)
 	}
 	for _, d := range st.Details() {
 		info, isInfo := d.(*errdetails.ErrorInfo)
@@ -192,6 +209,8 @@ func fromGrpcStatus(st *status.Status) *CodeError {
 		return New(CodeServiceUnavailable, "依赖的服务暂不可用，请稍后重试")
 	case codes.ResourceExhausted:
 		return New(CodeTooManyCalls, "请求过于频繁，请稍后重试")
+	case codes.Canceled:
+		return New(CodeClientClosed, "请求已被调用方取消")
 	default:
 		return New(CodeServerError, "服务器内部错误").WithCause(errors.New(st.Message()))
 	}
@@ -213,6 +232,8 @@ func httpToGrpcCode(httpStatus int) codes.Code {
 		return codes.Unavailable
 	case http.StatusGatewayTimeout:
 		return codes.DeadlineExceeded
+	case CodeClientClosed / 100:
+		return codes.Canceled
 	default:
 		return codes.Internal
 	}

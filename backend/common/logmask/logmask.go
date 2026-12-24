@@ -21,11 +21,21 @@ const placeholder = "***"
 // 字段名里带这些词的，值一律当作敏感信息：password、newPassword、accessToken、Authorization……
 const sensitiveKey = `[\w.]*(?:password|passwd|secret|token|authorization|credential)[\w.]*`
 
+// 键值对里用的字段名：关键字后面只允许跟大写字母开头的续写（Token、Secret）。
+// 不这样限制的话，Redis 键 goms:auth:tokens:1 里的 tokens 也会被当成 token 字段，把用户 ID 一起抹掉
+const kvKey = `[\w.]*?(?i:password|passwd|secret|token|authorization|credential)(?:[A-Z][A-Za-z0-9]*)?`
+
 var patterns = []struct {
 	pattern *regexp.Regexp
 	// 替换串里的 ${1} 保留敏感内容前面的部分（字段名、协议名等）
 	replacement string
 }{
+	// 不带引号的 JWT。go-zero 的 Redis 慢调用日志会把整条命令打出来，里面有用户的会话 token：
+	// sismember goms:auth:tokens:1 eyJhbGciOi....
+	{
+		pattern:     regexp.MustCompile(`\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*`),
+		replacement: placeholder,
+	},
 	// 带账号的地址： mysql://user:pass@host、nacos://user:pass@host、redis://:pass@host
 	{
 		pattern:     regexp.MustCompile(`(?i)([a-z][a-z0-9+.-]*://)[^/\s]*@`),
@@ -43,12 +53,12 @@ var patterns = []struct {
 	},
 	// 值带引号的键值对： proto 文本 password:"123456"、password='123456'
 	{
-		pattern:     regexp.MustCompile(`(?i)(\b` + sensitiveKey + `\s*[=:]\s*)(?:"(?:[^"\\]|\\.)*"|'[^']*')`),
+		pattern:     regexp.MustCompile(`(\b` + kvKey + `\s*[=:]\s*)(?:"(?:[^"\\]|\\.)*"|'[^']*')`),
 		replacement: `${1}"` + placeholder + `"`,
 	},
 	// 值不带引号的键值对： 表单 password=123456、password: 123456、token:abc
 	{
-		pattern:     regexp.MustCompile(`(?i)(\b` + sensitiveKey + `\s*[=:]\s*)[^\s,;&\]"']+`),
+		pattern:     regexp.MustCompile(`(\b` + kvKey + `\s*[=:]\s*)[^\s,;&\]"']+`),
 		replacement: `${1}` + placeholder,
 	},
 }

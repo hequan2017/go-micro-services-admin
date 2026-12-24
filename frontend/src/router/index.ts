@@ -26,14 +26,14 @@ const routes: RouteRecordRaw[] = [
     path: '/403',
     name: 'forbidden',
     component: () => import('@/views/error/403.vue'),
-    meta: { title: '没有权限', public: true },
+    meta: { title: '没有权限' },
   },
   {
     path: '/',
     name: LAYOUT_ROUTE_NAME,
     component: () => import('@/layouts/AdminLayout.vue'),
-    redirect: () => homePath.value,
-    // 子路由由后端返回的菜单树生成，见 addDynamicRoutes
+    // 子路由由后端返回的菜单树生成，见 addDynamicRoutes。
+    // 这里不写 redirect：跳到哪个首页要等拿到菜单之后才知道，由下面的守卫处理
     children: [],
   },
   {
@@ -98,12 +98,9 @@ function resolveView(component: string) {
 // ---- 守卫 ----
 
 router.beforeEach(async (to) => {
-  const appTitle = import.meta.env.VITE_APP_TITLE
-  document.title = to.meta.title ? `${to.meta.title} · ${appTitle}` : appTitle
-
   const userStore = useUserStore()
 
-  // 登录页、403 这类页面不需要登录；已登录的用户再去登录页，直接送回首页
+  // 登录页不需要登录；已登录的用户再去登录页，直接送回首页
   if (to.meta.public) {
     return to.name === 'login' && userStore.token ? { path: '/' } : true
   }
@@ -125,7 +122,18 @@ router.beforeEach(async (to) => {
     return { path: to.fullPath, replace: true }
   }
 
+  // 访问根地址：跳到菜单里的第一个页面；一个菜单都没有时是 403
+  if (to.name === LAYOUT_ROUTE_NAME) {
+    return { path: homePath.value, replace: true }
+  }
+
   return true
+})
+
+// 导航确认之后才改页面标题。放在 beforeEach 里的话，中途被重定向的导航也会把标题改掉
+router.afterEach((to) => {
+  const appTitle = import.meta.env.VITE_APP_TITLE
+  document.title = to.meta.title ? `${to.meta.title} · ${appTitle}` : appTitle
 })
 
 export default router

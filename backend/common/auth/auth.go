@@ -9,6 +9,7 @@ package auth
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strconv"
 	"time"
 
@@ -33,30 +34,47 @@ func tokensKey(userID uint64) string {
 	return "goms:auth:tokens:" + strconv.FormatUint(userID, 10)
 }
 
+// cacheErr 把 Redis 返回的错误归成"缓存服务不可用"。Redis 出问题时登录和鉴权都做不了，
+// 但这是依赖出了故障，不是代码 bug，所以不按 500 处理；原始错误留在原因里，方便排查。
+// 请求被取消或者超时的，沿用 errorx 对 context 错误的归类（499 / 504）。
+func cacheErr(err error) error {
+	if err == nil {
+		return nil
+	}
+	var ce *errorx.CodeError
+	if errors.As(err, &ce) {
+		return err
+	}
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return errorx.Wrap(err)
+	}
+	return errorx.New(errorx.CodeServiceUnavailable, "缓存服务暂不可用，请稍后重试").WithCause(err)
+}
+
 // Login 记录 token；同一个用户的多个 token 放在一个 Set 里，过期时间统一续期。
 func (s *Session) Login(ctx context.Context, userID uint64, token string, expireSeconds int) error {
 	if _, err := s.rds.SaddCtx(ctx, tokensKey(userID), token); err != nil {
-		return errorx.Wrap(err)
+		return cacheErr(err)
 	}
-	return errorx.Wrap(s.rds.ExpireCtx(ctx, tokensKey(userID), expireSeconds))
+	return cacheErr(s.rds.ExpireCtx(ctx, tokensKey(userID), expireSeconds))
 }
 
 // Logout 删除 token；Set 空了 Redis 会自动回收这个键。
 func (s *Session) Logout(ctx context.Context, userID uint64, token string) error {
 	_, err := s.rds.SremCtx(ctx, tokensKey(userID), token)
-	return errorx.Wrap(err)
+	return cacheErr(err)
 }
 
 // Exists 判断 token 是否仍然有效（没有登出，也没有被踢下线）。
 func (s *Session) Exists(ctx context.Context, userID uint64, token string) (bool, error) {
 	exists, err := s.rds.SismemberCtx(ctx, tokensKey(userID), token)
-	return exists, errorx.Wrap(err)
+	return exists, cacheErr(err)
 }
 
 // KickOut 让该用户的全部 token 失效。
 func (s *Session) KickOut(ctx context.Context, userID uint64) error {
 	_, err := s.rds.DelCtx(ctx, tokensKey(userID))
-	return errorx.Wrap(err)
+	return cacheErr(err)
 }
 
 // PermData 是一个用户的权限数据。
@@ -99,13 +117,13 @@ func permKey(version string, userID uint64) string {
 func (c *PermCache) Get(ctx context.Context, userID uint64) (*PermData, error) {
 	version, err := c.rds.GetCtx(ctx, permVersionKey)
 	if err != nil {
-		return nil, errorx.Wrap(err)
+		return nil, cacheErr(err)
 	}
 
 	key := permKey(version, userID)
 	cached, err := c.rds.GetCtx(ctx, key)
 	if err != nil {
-		return nil, errorx.Wrap(err)
+		return nil, cacheErr(err)
 	}
 	if cached != "" {
 		var data PermData
@@ -143,15 +161,15 @@ func (c *PermCache) InvalidateAll(ctx context.Context) error {
 func InvalidatePerms(ctx context.Context, rds *redis.Redis, userID uint64) error {
 	version, err := rds.GetCtx(ctx, permVersionKey)
 	if err != nil {
-		return errorx.Wrap(err)
+		return cacheErr(err)
 	}
 	_, err = rds.DelCtx(ctx, permKey(version, userID))
-	return errorx.Wrap(err)
+	return cacheErr(err)
 }
 
 // InvalidateAllPerms 让所有权限缓存立即失效，在角色的菜单或菜单的权限码变化后调用。
 // 做法是版本号自增；旧版本的键等 TTL 到期后由 Redis 自动回收。
 func InvalidateAllPerms(ctx context.Context, rds *redis.Redis) error {
 	_, err := rds.IncrCtx(ctx, permVersionKey)
-	return errorx.Wrap(err)
+	return cacheErr(err)
 }

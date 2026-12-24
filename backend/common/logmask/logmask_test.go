@@ -58,6 +58,11 @@ func TestMask(t *testing.T) {
 			want:  `nacos://***@192.168.112.138:8848/system.rpc`,
 		},
 		{
+			name:  "Redis 慢调用日志里的会话 token",
+			input: `[REDIS] slowcall on executing: sismember goms:auth:tokens:1 eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJVc2VySUQiOjF9.abc-DEF_123-x`,
+			want:  `[REDIS] slowcall on executing: sismember goms:auth:tokens:1 ***`,
+		},
+		{
 			name:  "普通内容不动",
 			input: `[HTTP] 200 - GET /api/v1/users?page=1&pageSize=10 sort:"asc" time:"12:00" http://127.0.0.1:8848/nacos`,
 			want:  `[HTTP] 200 - GET /api/v1/users?page=1&pageSize=10 sort:"asc" time:"12:00" http://127.0.0.1:8848/nacos`,

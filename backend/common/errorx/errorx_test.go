@@ -1,7 +1,9 @@
 package errorx
 
 import (
+	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"testing"
 
@@ -72,6 +74,7 @@ func TestFromGrpcErrorWithoutCode(t *testing.T) {
 		{codes.NotFound, CodeNotFound},
 		{codes.Unavailable, CodeServiceUnavailable},
 		{codes.DeadlineExceeded, CodeGatewayTimeout},
+		{codes.Canceled, CodeClientClosed},
 		{codes.ResourceExhausted, CodeTooManyCalls},
 		{codes.Internal, CodeServerError},
 	}
@@ -80,6 +83,46 @@ func TestFromGrpcErrorWithoutCode(t *testing.T) {
 		if ce.(*CodeError).Code != tt.wantCode {
 			t.Errorf("gRPC %v: code = %d, want %d", tt.grpcCode, ce.(*CodeError).Code, tt.wantCode)
 		}
+	}
+}
+
+func TestContextErrors(t *testing.T) {
+	// 连接还没建立就超时或者被取消时，grpc 返回的是裸的 context 错误，不是 status。
+	// 三个入口都要把它归到对应的业务码，不能当成 500。
+	tests := []struct {
+		err      error
+		wantCode int
+	}{
+		{context.DeadlineExceeded, CodeGatewayTimeout},
+		{context.Canceled, CodeClientClosed},
+		{fmt.Errorf("get perms: %w", context.Canceled), CodeClientClosed},
+	}
+	for _, tt := range tests {
+		wrapped, _ := Wrap(tt.err).(*CodeError)
+		fromGrpc, _ := FromGrpcError(tt.err).(*CodeError)
+		results := map[string]*CodeError{"From": From(tt.err), "Wrap": wrapped, "FromGrpcError": fromGrpc}
+		for name, ce := range results {
+			if ce == nil || ce.Code != tt.wantCode {
+				t.Errorf("%s(%v) = %v, want code %d", name, tt.err, ce, tt.wantCode)
+			}
+		}
+	}
+}
+
+func TestClientClosedIsNotServerError(t *testing.T) {
+	canceled := From(context.Canceled)
+	// 被调用方取消的请求不算服务端出错：HTTP 层不会把它记成 5xx
+	if canceled.HTTPStatus() != 499 {
+		t.Errorf("HTTPStatus() = %d, want 499", canceled.HTTPStatus())
+	}
+	// 经过 gRPC 往返之后还是同一个业务码
+	if ce := FromGrpcError(ToGrpcError(canceled)); !errors.Is(ce, canceled) {
+		t.Errorf("gRPC round trip: code = %d, want %d", ce.(*CodeError).Code, canceled.Code)
+	}
+	// 已经是 CodeError 的错误不会被重新归类，哪怕它的原因里带着 context 错误
+	business := New(CodeInvalidParam, "参数错误").WithCause(context.Canceled)
+	if got := Wrap(business); !errors.Is(got, business) {
+		t.Error("Wrap should keep an existing CodeError as is")
 	}
 }
 

@@ -7,12 +7,15 @@ import { useUserStore } from '@/stores/user'
 const userStore = useUserStore()
 
 const nickname = computed(() => userStore.profile?.nickname || userStore.profile?.username || '')
-const today = new Date().toLocaleDateString('zh-CN', {
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-  weekday: 'long',
-})
+// toLocaleDateString 给出的是"2026年12月24日星期四"，在星期前补一个空格
+const today = new Date()
+  .toLocaleDateString('zh-CN', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long',
+  })
+  .replace(/日(星期)/, '日 $1')
 
 // 模板自带的功能，方便第一次打开时知道从哪里看起
 const features = [

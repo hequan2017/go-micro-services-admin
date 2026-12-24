@@ -2,8 +2,12 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"strconv"
+	"strings"
 	"testing"
+
+	"github.com/hequan2017/go-micro-services-admin/common/errorx"
 
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/core/stores/redis/redistest"
@@ -114,5 +118,37 @@ func TestPermCache(t *testing.T) {
 func TestPermKeyContainsVersion(t *testing.T) {
 	if got, want := permKey("7", 42), permKeyPrefix+"7:"+strconv.FormatUint(42, 10); got != want {
 		t.Errorf("permKey = %q, want %q", got, want)
+	}
+}
+
+func TestCacheErr(t *testing.T) {
+	if cacheErr(nil) != nil {
+		t.Fatal("cacheErr(nil) should be nil")
+	}
+
+	// Redis 故障是依赖不可用，不是服务器内部错误；原始错误要留在原因里
+	cause := errors.New("dial tcp 10.0.0.1:6379: connection refused")
+	var ce *errorx.CodeError
+	if !errors.As(cacheErr(cause), &ce) || ce.Code != errorx.CodeServiceUnavailable {
+		t.Fatalf("redis failure: code = %v, want %d", cacheErr(cause), errorx.CodeServiceUnavailable)
+	}
+	if !errors.Is(cacheErr(cause), cause) {
+		t.Error("the original error should stay reachable with errors.Is")
+	}
+	if strings.Contains(ce.Msg, "10.0.0.1") {
+		t.Error("the message returned to clients must not contain internal details")
+	}
+
+	// 请求被取消或超时：沿用 context 错误的归类
+	if ce := errorx.From(cacheErr(context.Canceled)); ce.Code != errorx.CodeClientClosed {
+		t.Errorf("canceled: code = %d, want %d", ce.Code, errorx.CodeClientClosed)
+	}
+	if ce := errorx.From(cacheErr(context.DeadlineExceeded)); ce.Code != errorx.CodeGatewayTimeout {
+		t.Errorf("deadline: code = %d, want %d", ce.Code, errorx.CodeGatewayTimeout)
+	}
+
+	// 已经是业务错误的原样返回
+	if !errors.Is(cacheErr(errorx.ErrForbidden), errorx.ErrForbidden) {
+		t.Error("an existing CodeError should be returned as is")
 	}
 }
