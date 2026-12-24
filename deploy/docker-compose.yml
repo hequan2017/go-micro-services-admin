@@ -67,8 +67,9 @@ services:
     ports:
       # 服务端口
       - "${NACOS_PORT:-8848}:8848"
-      # 客户端 gRPC 端口，固定为服务端口 + 1000
-      - "9848:9848"
+      # 客户端 gRPC 端口。Nacos 固定用"服务端口 + 1000"，所以改了 NACOS_PORT 时，
+      # 宿主机这一侧要映射成 NACOS_PORT + 1000，否则服务注册不上、也订阅不到
+      - "${NACOS_GRPC_PORT:-9848}:9848"
       # 控制台
       - "${NACOS_CONSOLE_PORT:-8080}:8080"
     volumes:
