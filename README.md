@@ -8,13 +8,13 @@
 ## 架构
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph browser[浏览器]
         FE[前端<br/>Vue 3 · Element Plus · Vite]
     end
 
     subgraph api[API 层]
-        API[admin-api :8888<br/>REST · JWT 校验 · 权限码校验]
+        API[admin-api :8888<br/>REST · JWT 校验<br/>权限码校验]
     end
 
     subgraph rpc[RPC 层]
@@ -23,9 +23,9 @@ flowchart LR
     end
 
     subgraph infra[基础设施]
-        NACOS[(Nacos :8848 / :9848<br/>注册与发现)]
         REDIS[(Redis :6379<br/>会话 · 权限缓存)]
-        MYSQL[(MySQL :3306<br/>admin_system · admin_example)]
+        NACOS[(Nacos :8848 / :9848<br/>注册与发现)]
+        MYSQL[(MySQL :3306<br/>admin_system<br/>admin_example)]
     end
 
     FE -->|HTTP /api/v1| API
@@ -56,20 +56,24 @@ sequenceDiagram
     participant S as system.rpc
 
     C->>A: POST /api/v1/auth/login
-    A->>S: Login（gRPC）
+    A->>S: Login
     S-->>A: userId
-    A->>R: 记录 token，作为有效会话
+    A->>R: 写入会话
     A-->>C: { token, expiresIn }
 
-    C->>A: GET /api/v1/users（Bearer token）
-    A->>A: 校验 JWT 签名和有效期
-    A->>R: token 是否仍在有效会话里
-    A->>R: 读取权限缓存（没有则回源 system.rpc）
-    A->>A: Checker.Assert(ctx, "system:user:list")
-    A->>S: UserList（gRPC，metadata 里带着调用者）
+    C->>A: GET /api/v1/users
+    A->>A: 校验 JWT
+    A->>R: 会话是否有效
+    A->>R: 读取权限缓存
+    A->>A: 校验权限码 system:user:list
+    A->>S: UserList（带上调用者）
     S-->>A: 用户列表
     A-->>C: { code: 0, msg: "ok", data }
 ```
+
+- 请求头里带着 `Authorization: Bearer <token>`。
+- 第 8 步在权限缓存里没查到时，回源 `system.rpc` 取该用户的权限码再缓存起来。
+- 调用 RPC 服务时，当前用户 ID 会写进 gRPC metadata，下游服务用 `ctxdata` 取用。
 
 登出、重置密码、禁用或删除账号，都是删掉 Redis 里该用户的会话记录，所以 JWT 即使没过期也会立刻失效。
 
