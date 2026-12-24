@@ -71,13 +71,19 @@ async function handleSubmit() {
         @submit.prevent="handleSubmit"
       >
         <el-form-item prop="username">
-          <el-input v-model="form.username" placeholder="用户名" :prefix-icon="User" />
+          <el-input
+            v-model="form.username"
+            placeholder="用户名"
+            autocomplete="username"
+            :prefix-icon="User"
+          />
         </el-form-item>
         <el-form-item prop="password">
           <el-input
             v-model="form.password"
             type="password"
             placeholder="密码"
+            autocomplete="current-password"
             :prefix-icon="Lock"
             show-password
           />

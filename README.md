@@ -1,1 +1,311 @@
 # go-micro-services-admin
+
+基于 **Vue 3 + Element Plus + go-zero** 的微服务后台模板：一个 REST 入口、两个 gRPC 服务，用 Nacos 做注册与发现，
+自带登录、RBAC（用户 / 角色 / 菜单）、按钮级权限和一个可以照着复制的示例业务服务。
+
+克隆下来改几行配置就能跑：建库、建表、种子数据都在服务启动时自动完成。
+
+## 架构
+
+```mermaid
+flowchart LR
+    subgraph browser[浏览器]
+        FE[前端<br/>Vue 3 · Element Plus · Vite]
+    end
+
+    subgraph api[API 层]
+        API[admin-api :8888<br/>REST · JWT 校验 · 权限码校验]
+    end
+
+    subgraph rpc[RPC 层]
+        SYS[system.rpc :9101<br/>登录 · 用户 · 角色 · 菜单]
+        EX[example.rpc :9102<br/>示例业务：文章]
+    end
+
+    subgraph infra[基础设施]
+        NACOS[(Nacos :8848 / :9848<br/>注册与发现)]
+        REDIS[(Redis :6379<br/>会话 · 权限缓存)]
+        MYSQL[(MySQL :3306<br/>admin_system · admin_example)]
+    end
+
+    FE -->|HTTP /api/v1| API
+    API -->|gRPC| SYS
+    API -->|gRPC| EX
+    API -.订阅实例.- NACOS
+    SYS -.注册.- NACOS
+    EX -.注册.- NACOS
+    API <--> REDIS
+    SYS <--> REDIS
+    SYS --> MYSQL
+    EX --> MYSQL
+```
+
+- **前端只和 admin-api 打交道**，不直接访问 RPC 服务和数据库。本地开发时 Vite 把 `/api` 代理到 `127.0.0.1:8888`，没有跨域问题。
+- **admin-api 是唯一入口**：校验 JWT 和会话、做接口级权限校验，再通过 gRPC 调用各个业务服务。
+- **RPC 服务不暴露给外网**，启动时把自己注册到 Nacos；admin-api 通过 Nacos 发现它们，不写死地址。
+- **每个 RPC 服务独占一个数据库**，互不共享表。
+
+一次带权限的请求是这样走的：
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as 浏览器
+    participant A as admin-api
+    participant R as Redis
+    participant S as system.rpc
+
+    C->>A: POST /api/v1/auth/login
+    A->>S: Login（gRPC）
+    S-->>A: userId
+    A->>R: 记录 token，作为有效会话
+    A-->>C: { token, expiresIn }
+
+    C->>A: GET /api/v1/users（Bearer token）
+    A->>A: 校验 JWT 签名和有效期
+    A->>R: token 是否仍在有效会话里
+    A->>R: 读取权限缓存（没有则回源 system.rpc）
+    A->>A: Checker.Assert(ctx, "system:user:list")
+    A->>S: UserList（gRPC，metadata 里带着调用者）
+    S-->>A: 用户列表
+    A-->>C: { code: 0, msg: "ok", data }
+```
+
+登出、重置密码、禁用或删除账号，都是删掉 Redis 里该用户的会话记录，所以 JWT 即使没过期也会立刻失效。
+
+## 技术栈
+
+| 层 | 选型 | 版本 |
+| --- | --- | --- |
+| 后端框架 | [go-zero](https://go-zero.dev/)（go-zero + goctl） | v1.11.0 |
+| RPC | gRPC / Protobuf | grpc v1.86.0 |
+| 注册中心 | [Nacos](https://nacos.io/) | 服务端 v3.3.1，客户端 nacos-sdk-go v2.3.5 |
+| 数据库 | MySQL + GORM（启动时自动迁移） | MySQL 9.7，gorm v1.31.2 |
+| 缓存 | Redis | 8.12 |
+| 认证 | JWT（HS256）+ Redis 会话 | golang-jwt v5.4.0 |
+| Go | 见 `backend/go.mod` | 1.27.5 |
+| 前端 | Vue 3 · Element Plus · Pinia · Vue Router | 3.5 · 2.14 · 4.1 · 5.7 |
+| 构建 | Vite · TypeScript · vue-tsc | 8.4 · 6.0 · 3.4 |
+| 包管理 | pnpm | 10.x |
+
+## 目录结构
+
+```
+go-micro-services-admin/
+├── backend/                      # 一个 Go module：github.com/hequan2017/go-micro-services-admin
+│   ├── .goctl/                   # goctl 的自定义模板（handler 里把参数错误转成统一的业务错误）
+│   ├── common/
+│   │   ├── auth/                 # Redis 会话、权限缓存、Authorizer（接口级鉴权）
+│   │   ├── ctxdata/              # 在 ctx 里传递当前用户
+│   │   ├── database/             # GORM 初始化（自动建库）、分页工具
+│   │   ├── errorx/               # 统一错误码；业务码跨 gRPC 传递
+│   │   ├── interceptor/          # gRPC 拦截器：透传调用者身份、还原业务错误
+│   │   ├── jwtx/                 # JWT 签发与解析
+│   │   ├── logmask/              # 日志脱敏（密码、token、带账号的地址）
+│   │   ├── middleware/           # Auth 中间件：JWT + Redis 会话
+│   │   ├── registry/             # Nacos 注册与发现
+│   │   └── result/               # 统一响应 {code, msg, data}
+│   ├── api/admin/                # REST 入口：admin.api、etc/、internal/{handler,logic,perm,svc,types}
+│   └── rpc/
+│       ├── system/               # 登录、用户、角色、菜单
+│       └── example/              # 示例业务服务，新增微服务时照着它复制
+├── frontend/                     # Vue 3 单页应用
+│   └── src/{api,components,composables,constants,directives,layouts,router,stores,styles,types,utils,views}
+├── deploy/
+│   ├── docker-compose.yml        # MySQL + Redis + Nacos
+│   └── .env.example
+├── scripts/smoke.sh              # 后端冒烟测试
+└── README.md
+```
+
+每个后端服务的目录都是 goctl 生成的标准结构：`etc/` 放配置，`internal/logic` 写业务，其余基本不用动。
+
+## 快速开始
+
+### 1. 启动配套服务
+
+需要 Docker 和 Docker Compose。
+
+```bash
+cd deploy
+docker compose up -d
+```
+
+全部用默认值就能跑通。想改密码或端口的话，先 `cp .env.example .env` 再改（`.env` 不会提交）。
+
+三个容器都健康之后（`docker compose ps`），初始化 Nacos 的管理员密码。Nacos 3 默认开启鉴权，管理员用户名固定是 `nacos`，密码只在这里设置一次：
+
+```bash
+curl -X POST 'http://127.0.0.1:8080/v3/auth/user/admin' -d 'password=你的密码'
+```
+
+Nacos 控制台在 <http://127.0.0.1:8080>，用 `nacos` 和上面的密码登录。
+
+### 2. 启动后端
+
+需要 Go（版本以 `backend/go.mod` 为准，较新的 Go 会按它自动下载对应的工具链）。goctl 和 protoc 只在生成代码时用到，直接运行不需要。
+
+```bash
+cd backend
+go run ./rpc/system  -f rpc/system/etc/system.yaml
+go run ./rpc/example -f rpc/example/etc/example.yaml
+go run ./api/admin   -f api/admin/etc/admin-api.yaml
+```
+
+三个服务默认都连 `127.0.0.1`，MySQL 和 Redis 用的是 `deploy/.env.example` 里的默认密码。**Nacos 的密码是上一步你自己设置的**，所以要改三个配置文件里的 `Nacos.Password`。推荐不改原文件，而是复制成同目录下的 `*.local.yaml` 再改（`*.local.yaml` 已被 git 忽略，不会提交）：
+
+```bash
+cp api/admin/etc/admin-api.yaml api/admin/etc/admin-api.local.yaml        # 另外两个服务同理
+go run ./api/admin -f api/admin/etc/admin-api.local.yaml
+```
+
+配置文件里可以写 `${VAR}`，运行时会读取同名环境变量，生产环境用它注入密码，不把密码落在文件里。
+
+### 3. 启动前端
+
+需要 Node.js `^22.18.0 || >=24.12.0` 和 pnpm 10。
+
+```bash
+cd frontend
+pnpm install
+pnpm dev
+```
+
+打开 <http://localhost:5173>。
+
+### 默认账号
+
+| 账号 | 密码 | 说明 |
+| --- | --- | --- |
+| `admin` | `123456` | 超级管理员，拥有全部权限 |
+| `demo` | `123456` | 只读账号，用来看按钮级权限的效果 |
+
+首次启动时会写入这两个账号。**上线前务必改掉密码**，同时更换 `admin-api.yaml` 里的 `Auth.AccessSecret`。
+
+### 4. 冒烟测试
+
+三个后端服务启动后：
+
+```bash
+bash scripts/smoke.sh
+```
+
+对着 admin-api 把登录、权限、增删改查、错误码、登出失效走一遍，43 项全部通过说明后端是好的。可以用 `BASE`、`ADMIN_USER`、`ADMIN_PASS` 覆盖默认值。
+
+## 权限模型
+
+```
+用户 ──< user_roles >── 角色 ──< role_menus >── 菜单（目录 / 菜单 / 按钮）
+```
+
+- 菜单有三种类型：**目录**、**菜单**（一个页面）、**按钮**（页面上的一个操作）。
+- **权限码挂在菜单上**，形如 `system:user:create`。目录通常没有权限码，菜单可以有一个"查看"权限码，按钮必须有自己的权限码。
+- 角色绑定一组菜单；用户拥有若干角色，权限取并集。
+- 编码为 `admin` 的角色是内置的超级管理员，不受权限码限制，也不能删除。
+
+后端每个接口在 logic 里声明自己需要的权限码：
+
+```go
+if err := l.svcCtx.Checker.Assert(l.ctx, perm.UserCreate); err != nil {
+    return nil, err
+}
+```
+
+前端用同一套权限码控制按钮显示，没有权限的元素不会被渲染：
+
+```vue
+<el-button v-perm="PERM.user.create" @click="openCreate">新增用户</el-button>
+```
+
+前端的隐藏只是为了体验，**真正的校验在后端**。
+
+新增一个受权限控制的接口时，有三处要一起改：
+
+1. `backend/api/admin/internal/perm/perm.go` 里加权限码常量；
+2. 数据库里加一个"按钮"类型的菜单（在菜单管理页面操作，或写进 `rpc/system/internal/model/seed.go`），再分配给角色；
+3. `frontend/src/constants/perm.ts` 里加上同一个权限码。
+
+权限数据在 Redis 里缓存 10 分钟。用户的角色变化时清掉这个用户的缓存；角色或菜单变化时让全部缓存失效，都是立即生效。
+
+## 新增一个微服务
+
+以一个订单服务为例。
+
+1. **写 proto 并生成代码**。在 `backend/rpc/` 下新建 `order/order.proto`，然后：
+
+   ```bash
+   cd backend/rpc/order
+   goctl rpc protoc order.proto --go_out=. --go-grpc_out=. --zrpc_out=. --style go_zero -m
+   ```
+
+2. **接入公共能力**。照着 `rpc/example` 抄四样东西：`internal/config/config.go` 里加 `database.DatabaseConf` 和 `Nacos registry.NacosConf`；`internal/svc/service_context.go` 里连数据库、执行迁移；`order.go` 里加上：
+
+   ```go
+   s.AddUnaryInterceptors(interceptor.UnaryServer()) // 还原调用者身份，把业务错误编码进 gRPC status
+   logmask.Install()                                 // 日志脱敏，要放在 MustNewServer 之后
+   c.Nacos.MustRegister(c.Name, c.ListenOn)          // 注册到 Nacos
+   ```
+
+3. **写业务逻辑**，都在 `internal/logic/order/` 里。返回错误时用 `errorx.New(错误码, "提示")`，API 层能原样拿到业务码。
+
+4. **让 admin-api 能调用它**：在 `api/admin/internal/config/config.go` 里加 `OrderRpc zrpc.RpcClientConf`，yaml 里加上超时配置；在 `internal/svc/service_context.go` 里照着 `system.rpc` 的写法创建客户端（`c.Nacos.Target("order.rpc")`、`interceptor.UnaryClient()`、加进 `waitRpcReady`）。
+
+5. **在 `admin.api` 里加接口**，然后重新生成：
+
+   ```bash
+   cd backend/api/admin
+   goctl api go --api admin.api --dir . --style go_zero --home ../../.goctl
+   ```
+
+   goctl 不会覆盖已有的文件，只生成新接口的 handler、logic 和 `types.go`。logic 里记得调用 `Checker.Assert`。
+
+6. **在菜单管理里加一个菜单**，"组件路径"填 `src/views` 下对应的文件（例如 `order/list/index`），前端会按菜单自动注册路由；再给它分配"查看"按钮和权限码。
+
+## 配置说明
+
+| 服务 | 端口 | 配置文件 |
+| --- | --- | --- |
+| admin-api | 8888 | `backend/api/admin/etc/admin-api.yaml` |
+| system.rpc | 9101 | `backend/rpc/system/etc/system.yaml` |
+| example.rpc | 9102 | `backend/rpc/example/etc/example.yaml` |
+| 前端开发服务器 | 5173 | `frontend/vite.config.ts`（`/api` 代理到 admin-api） |
+| MySQL | 3306 | `deploy/.env` |
+| Redis | 6379 | `deploy/.env` |
+| Nacos | 8848（服务）、9848（gRPC）、8080（控制台） | `deploy/.env` |
+
+几个常用的配置项：
+
+- **`Auth.AccessSecret` / `Auth.AccessExpire`**：JWT 的签名密钥和有效期（秒），默认 24 小时。
+- **`Nacos.Enabled`**：设为 `false` 时 RPC 服务不注册，admin-api 只能用 yaml 里的 `Endpoints` 直连，适合没有 Nacos 的环境。
+- **`Nacos.Ip`**：注册到 Nacos 的 IP。机器上有多个网卡（VPN、虚拟网卡）时自动取到的可能不对，这时显式写上局域网 IP。
+- **`Nacos` 的账号密码不会出现在日志里**：连接目标只有服务名，账号密码留在进程内存里，见 `common/registry`。
+
+## 常见问题
+
+**本机开着代理（Clash 等），服务注册后过几分钟就掉线，或者接口一直超时。**
+Go 的 gRPC 和 HTTP 客户端会读取 `HTTPS_PROXY` / `HTTP_PROXY` 环境变量，只放行 `NO_PROXY` 里的地址。内网的 Nacos、RPC 地址走了代理，连接会被代理回收。把内网地址加进 `NO_PROXY` 再启动服务，例如：
+
+```bash
+NO_PROXY=localhost,127.0.0.1,192.168.0.0/16 go run ./api/admin -f api/admin/etc/admin-api.local.yaml
+```
+
+检测到这种情况时，服务启动日志里会有一条提醒。
+
+**刚启动的几秒内接口返回 503 / 504。**
+admin-api 启动时会先等 RPC 连接就绪（最多 10 秒）再开始对外服务。某个 RPC 服务没有启动时，调用它的接口会返回"依赖的服务暂不可用"，服务起来之后自动恢复。
+
+**刷新页面后被送回登录页。**
+token 已经失效，或者登录已过期。如果页面提示"获取用户信息失败"，是后端依赖暂时不可用，稍后重新登录即可。
+
+**端口被占用。**
+配套服务的端口在 `deploy/.env` 里改；后端三个服务的端口在各自的 yaml 里改，前端代理地址在 `frontend/vite.config.ts` 里改。
+
+## 约定
+
+- **统一响应**：所有接口都返回 `{ code, msg, data }`，`code` 为 0 表示成功。
+- **错误码是 5 位数字**：前 3 位是 HTTP 状态码，后 2 位是序号。例如 `40001`（用户名或密码错误）、`40300`（没有操作权限）、`50400`（依赖的服务响应超时）。新增错误码在 `backend/common/errorx/errorx.go` 里定义。
+- **日志里不出现敏感信息**：密码、token、`Authorization` 头、带账号密码的地址在写日志前都会被替换成 `***`。
+
+## License
+
+待定。

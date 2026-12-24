@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 
+import { ApiError, CODE_UNAUTHORIZED } from '@/api/error'
 import { useUserStore } from '@/stores/user'
 import type { Menu } from '@/types'
 import { firstLeafPath, joinPath } from '@/utils/path'
@@ -113,8 +114,15 @@ router.beforeEach(async (to) => {
   if (!userStore.loaded) {
     try {
       await userStore.fetchProfile()
-    } catch {
+    } catch (error) {
       userStore.reset()
+      // 取用户信息的请求设置了 silent。登录失效（401）已经由拦截器提示过；
+      // 其它原因（依赖超时、服务不可用）不提示的话，用户只会看到莫名回到了登录页
+      if (!(error instanceof ApiError && error.code === CODE_UNAUTHORIZED)) {
+        ElMessage.error(
+          `获取用户信息失败：${error instanceof Error ? error.message : '请稍后重试'}`,
+        )
+      }
       return { path: '/login', query: { redirect: to.fullPath } }
     }
     addDynamicRoutes(userStore.menus)

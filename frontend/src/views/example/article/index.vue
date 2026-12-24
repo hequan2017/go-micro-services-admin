@@ -6,6 +6,7 @@ import type { FormInstance, FormRules } from 'element-plus'
 import { createArticle, deleteArticle, listArticles, updateArticle } from '@/api/article'
 import { PERM } from '@/constants/perm'
 import { useList } from '@/composables/useList'
+import { useUserStore } from '@/stores/user'
 import { STATUS } from '@/types'
 import type { Article, ArticleCreateReq, ArticleListReq, ArticleUpdateReq } from '@/types'
 import { formatDateTime } from '@/utils/format'
@@ -14,10 +15,15 @@ import { confirmDelete, runAction } from '@/utils/feedback'
 // 标题长度上限，和后端 rpc/example/internal/model/article.go 的 MaxTitleLength 一致
 const MAX_TITLE_LENGTH = 128
 
+const userStore = useUserStore()
+
 const { list, total, loading, page, pageSize, filters, load, search, resetFilters } = useList<
   Article,
   ArticleListReq
 >(listArticles, { keyword: '' })
+
+// 一点操作权限都没有时（比如只读账号），"操作"这一列整个不显示
+const showActions = computed(() => userStore.hasPerm([PERM.article.update, PERM.article.delete]))
 
 async function handleDelete(row: Article) {
   if (!(await confirmDelete(`确定要删除文章「${row.title}」吗？删除后不可恢复。`))) return
@@ -118,7 +124,7 @@ async function handleSubmit() {
       <el-table-column label="更新时间" width="170">
         <template #default="{ row }">{{ formatDateTime(row.updatedAt) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="150" fixed="right">
+      <el-table-column v-if="showActions" label="操作" width="150" fixed="right">
         <template #default="{ row }">
           <div class="table-actions">
             <el-button

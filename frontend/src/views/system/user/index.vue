@@ -48,6 +48,16 @@ void loadRoleOptions()
 
 const isSelf = (row: User) => row.id === userStore.profile?.userId
 
+// 一点操作权限都没有时（比如只读账号），"操作"这一列整个不显示
+const showActions = computed(() =>
+  userStore.hasPerm([
+    PERM.user.update,
+    PERM.user.resetPassword,
+    PERM.user.delete,
+    PERM.user.setStatus,
+  ]),
+)
+
 /** el-switch 的 before-change：确认后再调用接口。显示状态跟着 row.status 走，所以总是返回 false */
 async function beforeStatusChange(row: User) {
   const next = row.status === STATUS.enabled ? STATUS.disabled : STATUS.enabled
@@ -249,7 +259,7 @@ async function handleSubmit() {
       <el-table-column label="创建时间" width="170">
         <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="220" fixed="right">
+      <el-table-column v-if="showActions" label="操作" width="220" fixed="right">
         <template #default="{ row }">
           <div class="table-actions">
             <el-button v-perm="PERM.user.update" link type="primary" @click="openEdit(row as User)">
@@ -288,6 +298,7 @@ async function handleSubmit() {
             :disabled="isEdit"
             maxlength="32"
             placeholder="登录时使用"
+            autocomplete="username"
           />
         </el-form-item>
         <el-form-item v-if="!isEdit" label="密码" prop="password">
@@ -297,6 +308,7 @@ async function handleSubmit() {
             show-password
             maxlength="32"
             placeholder="至少 6 位"
+            autocomplete="new-password"
           />
         </el-form-item>
         <el-form-item label="昵称" prop="nickname">

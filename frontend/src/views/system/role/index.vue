@@ -7,16 +7,22 @@ import { getMenuTree } from '@/api/menu'
 import { createRole, deleteRole, getRole, listRoles, setRoleMenus, updateRole } from '@/api/role'
 import { PERM } from '@/constants/perm'
 import { useList } from '@/composables/useList'
+import { useUserStore } from '@/stores/user'
 import { MENU_TYPE, STATUS, SUPER_ADMIN_ROLE } from '@/types'
 import type { Menu, Role, RoleCreateReq, RoleListReq, RoleUpdateReq } from '@/types'
 import { formatDateTime } from '@/utils/format'
 import { confirmDelete, runAction } from '@/utils/feedback'
 import { collectMenuIds, normalizeMenuTree } from '@/utils/menu'
 
+const userStore = useUserStore()
+
 const { list, total, loading, page, pageSize, filters, load, search, resetFilters } = useList<
   Role,
   RoleListReq
 >(listRoles, { keyword: '' })
+
+// 一点操作权限都没有时（比如只读账号），"操作"这一列整个不显示
+const showActions = computed(() => userStore.hasPerm([PERM.role.update, PERM.role.delete]))
 
 async function handleDelete(row: Role) {
   if (
@@ -196,7 +202,7 @@ async function handlePermissionSubmit() {
       <el-table-column label="创建时间" width="170">
         <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="220" fixed="right">
+      <el-table-column v-if="showActions" label="操作" width="220" fixed="right">
         <template #default="{ row }">
           <div class="table-actions">
             <el-button

@@ -6,6 +6,7 @@ import type { FormInstance, FormRules } from 'element-plus'
 
 import { createMenu, deleteMenu, getMenuTree, updateMenu } from '@/api/menu'
 import { PERM } from '@/constants/perm'
+import { useUserStore } from '@/stores/user'
 import { MENU_TYPE, STATUS } from '@/types'
 import type { Menu, MenuCreateReq, MenuType, MenuUpdateReq } from '@/types'
 import { confirmDelete, runAction } from '@/utils/feedback'
@@ -25,6 +26,13 @@ function typeInfo(type: number) {
 }
 
 // ---- 列表（树形表格，不分页） ----
+
+const userStore = useUserStore()
+
+// 一点操作权限都没有时（比如只读账号），"操作"这一列整个不显示
+const showActions = computed(() =>
+  userStore.hasPerm([PERM.menu.create, PERM.menu.update, PERM.menu.delete]),
+)
 
 const loading = ref(false)
 const menus = ref<Menu[]>([])
@@ -231,7 +239,7 @@ async function handleSubmit() {
           <StatusTag :status="row.status" />
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="220" fixed="right">
+      <el-table-column v-if="showActions" label="操作" width="220" fixed="right">
         <template #default="{ row }">
           <div class="table-actions">
             <!-- 按钮下面不能再挂东西 -->

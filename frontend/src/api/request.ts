@@ -1,6 +1,8 @@
 import axios from 'axios'
 import type { AxiosRequestConfig } from 'axios'
 
+import { ApiError, CODE_UNAUTHORIZED } from './error'
+
 import router, { resetDynamicRoutes } from '@/router'
 import { useUserStore } from '@/stores/user'
 import type { ApiBody } from '@/types'
@@ -16,16 +18,10 @@ declare module 'axios' {
   }
 }
 
-/** 接口报错时抛出的错误，code 是后端的业务码 */
-export class ApiError extends Error {
-  constructor(
-    public code: number,
-    message: string,
-  ) {
-    super(message)
-    this.name = 'ApiError'
-  }
-}
+export { ApiError, CODE_UNAUTHORIZED } from './error'
+
+// 正在因为登录失效跳转登录页。同一时刻的其它 401 不再重复提示和跳转
+let redirectingToLogin = false
 
 const instance = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
@@ -57,13 +53,19 @@ instance.interceptors.response.use(
     const currentRoute = router.currentRoute.value
 
     // 401：没有 token、token 过期，或者被踢下线了。清掉本地状态并回到登录页，
-    // 带上当前地址，方便重新登录后跳回来
+    // 带上当前地址，方便重新登录后跳回来。
+    // 页面上常常同时发出好几个请求，登录失效时会一起收到 401，提示和跳转只做一次
     if (status === 401 && currentRoute.path !== '/login') {
       useUserStore().reset()
       resetDynamicRoutes()
-      ElMessage.warning(body?.msg ?? '登录已失效，请重新登录')
-      router.push({ path: '/login', query: { redirect: currentRoute.fullPath } })
-      return Promise.reject(new ApiError(40100, body?.msg ?? '未登录'))
+      if (!redirectingToLogin) {
+        redirectingToLogin = true
+        ElMessage.warning(body?.msg ?? '登录已失效，请重新登录')
+        router.push({ path: '/login', query: { redirect: currentRoute.fullPath } }).finally(() => {
+          redirectingToLogin = false
+        })
+      }
+      return Promise.reject(new ApiError(CODE_UNAUTHORIZED, body?.msg ?? '未登录'))
     }
 
     const message =
