@@ -54,8 +54,8 @@ func TestMask(t *testing.T) {
 		},
 		{
 			name:  "密码里有 @ 的地址",
-			input: `nacos://nacos:p@ss@192.168.112.138:8848/system.rpc`,
-			want:  `nacos://***@192.168.112.138:8848/system.rpc`,
+			input: `nacos://nacos:p@ss@192.168.1.10:8848/system.rpc`,
+			want:  `nacos://***@192.168.1.10:8848/system.rpc`,
 		},
 		{
 			name:  "Redis 慢调用日志里的会话 token",
