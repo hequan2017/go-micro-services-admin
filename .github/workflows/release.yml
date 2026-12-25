@@ -1,0 +1,139 @@
+# 测试与发布。
+#
+#   推 main：跑一遍后端检查和前端构建。
+#   推 v*.*.* 标签：先跑同样的检查，全部通过后自动创建 GitHub Release。
+#                   发布说明取自 CHANGELOG.md 里对应版本的那一段，没写的话用 GitHub 自动生成的。
+#   手动触发：跑检查；选中的是标签时才会发 Release。
+name: Test and release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+# 测试只需要读仓库，创建 Release 要写
+permissions:
+  contents: read
+
+# 同一个分支或标签上的运行排队执行，不并发
+concurrency:
+  group: test-and-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      # 数据层的测试要连真实的 MySQL，版本和 deploy/docker-compose.yml 保持一致。
+      # 容器是临时的，用空密码的 root 就行，仓库里不出现任何密码。
+      # 探针走 TCP：容器初始化时会先起一个只监听 socket 的临时实例，用默认的 socket 探活会误判成已就绪
+      mysql:
+        image: mysql:9.7.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: 后端检查
+        working-directory: backend
+        env:
+          # 库名必须以 goms_test_ 开头（测试会清空里面的表），库不存在会自动创建。
+          # 两个服务的模型测试各用一个库，和 README 里的跑法一致
+          GOMS_TEST_SYSTEM_DSN: 'root@tcp(127.0.0.1:3306)/goms_test_system'
+          GOMS_TEST_EXAMPLE_DSN: 'root@tcp(127.0.0.1:3306)/goms_test_example'
+        run: |
+          set -euo pipefail
+          go version
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "下面这些文件没有用 gofmt 格式化："
+            echo "$unformatted"
+            exit 1
+          fi
+          go mod tidy -diff
+          go build ./...
+          go vet ./...
+          GOMS_TEST_DSN="$GOMS_TEST_SYSTEM_DSN"  go test ./rpc/system/... -count=1
+          GOMS_TEST_DSN="$GOMS_TEST_EXAMPLE_DSN" go test ./rpc/example/... -count=1
+          go test ./common/... ./api/... -count=1
+
+      # pnpm 要在 setup-node 之前装，顺序照 pnpm 的官方文档
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+          cache: true
+          cache_dependency_path: frontend/pnpm-lock.yaml
+
+      - uses: actions/setup-node@v7
+        with:
+          # Node 的版本范围写在 frontend/package.json 的 engines.node 里
+          node-version-file: frontend/package.json
+
+      - name: 前端构建
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          node -v
+          pnpm -v
+          pnpm install --frozen-lockfile
+          pnpm build
+
+  release:
+    name: Release
+    needs: test
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 创建 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GH_PROMPT_DISABLED: '1'
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          # 重复运行（比如上一次在创建之后才失败）时不重复创建
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG 已经存在，不重复创建。"
+            exit 0
+          fi
+          # 取出 "## [vX.Y.Z] - 日期" 那一段，到下一个二级标题为止；
+          # 文件末尾的对比链接定义（以 [ 开头）不属于任何一段；去掉首尾的空行
+          awk -v tag="[$TAG]" '
+            /^## / { keep = ($2 == tag); next }
+            keep && !/^\[/ { lines[++n] = $0 }
+            END {
+              first = 1
+              while (first <= n && lines[first] == "") first++
+              while (n >= first && lines[n] == "") n--
+              for (i = first; i <= n; i++) print lines[i]
+            }
+          ' CHANGELOG.md > notes.md
+          args=(--verify-tag --title "$TAG")
+          if [ -s notes.md ]; then
+            args+=(--notes-file notes.md)
+          else
+            echo "CHANGELOG.md 里没有 [$TAG] 这一段，改用 GitHub 自动生成的说明。"
+            args+=(--generate-notes)
+          fi
+          gh release create "$TAG" "${args[@]}"

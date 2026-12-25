@@ -116,10 +116,12 @@ go-micro-services-admin/
 │       └── example/              # 示例业务服务，新增微服务时照着它复制
 ├── frontend/                     # Vue 3 单页应用
 │   └── src/{api,components,composables,constants,directives,layouts,router,stores,styles,types,utils,views}
+├── .github/workflows/           # 推 main 跑测试；推 v* 标签自动发 Release（release.yml）
 ├── deploy/
 │   ├── docker-compose.yml        # MySQL + Redis + Nacos
 │   └── .env.example
 ├── scripts/smoke.sh              # 后端冒烟测试
+├── CHANGELOG.md                  # 更新日志，Release 的发布说明取自这里
 └── README.md
 ```
 
@@ -195,7 +197,7 @@ pnpm dev
 bash scripts/smoke.sh
 ```
 
-对着 admin-api 把健康检查、登录保护、权限、增删改查、个人中心、操作日志、错误码、登出失效走一遍，115 项全部通过说明后端是好的。可以用 `BASE`、`ADMIN_USER`、`ADMIN_PASS` 覆盖默认值。
+对着 admin-api 把健康检查、登录保护、权限、增删改查、个人中心、操作日志、错误码、登出失效走一遍，共 120 项，全部通过说明后端是好的。除了 `admin`，还会用内置的演示账号 `demo` 检查访客看不到操作日志。可以用 `BASE`、`ADMIN_USER`、`ADMIN_PASS` 覆盖默认值。
 
 ### 5. 健康检查
 
@@ -221,6 +223,8 @@ go build ./... && go vet ./... && go test ./...
 GOMS_TEST_DSN='root:pass@tcp(127.0.0.1:3306)/goms_test_system'  go test ./rpc/system/internal/model/...
 GOMS_TEST_DSN='root:pass@tcp(127.0.0.1:3306)/goms_test_example' go test ./rpc/example/internal/model/...
 ```
+
+推送到 GitHub 之后，Actions 会带着一个临时的 MySQL 把后端检查、全部测试和前端构建再跑一遍，见[版本与发布](#版本与发布)。
 
 ## 权限模型
 
@@ -381,6 +385,24 @@ RPC 服务之间靠内网互信，本身不做登录校验，调用者的身份�
 - **统一响应**：所有接口都返回 `{ code, msg, data }`，`code` 为 0 表示成功。
 - **错误码是 5 位数字**：前 3 位是 HTTP 状态码，后 2 位是序号。例如 `40001`（用户名或密码错误）、`40300`（没有操作权限）、`50400`（依赖的服务响应超时）。新增错误码在 `backend/common/errorx/errorx.go` 里定义。
 - **日志里不出现敏感信息**：密码、token、`Authorization` 头、带账号密码的地址在写日志前都会被替换成 `***`。
+
+## 版本与发布
+
+版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)，每个版本改了什么记在 [CHANGELOG.md](CHANGELOG.md) 里。
+
+发一个新版本：
+
+1. 把这次的变化写到 `CHANGELOG.md` 里：在「未发布」下面写好改动，发版时把这一段的标题改成 `## [vX.Y.Z] - 日期`，上面再留一个新的空「未发布」，文件末尾补上这个版本的对比链接。
+2. 打标签并推送：
+
+   ```bash
+   git tag -a vX.Y.Z -m "vX.Y.Z"
+   git push origin vX.Y.Z
+   ```
+
+3. 剩下的交给 [Actions](https://github.com/hequan2017/go-micro-services-admin/actions)：先跑一遍后端检查（gofmt、`go mod tidy`、build、vet、全部测试，数据层的测试连一个临时的 MySQL）和前端构建，全部通过后自动创建 [Release](https://github.com/hequan2017/go-micro-services-admin/releases)，发布说明就是 `CHANGELOG.md` 里对应版本的那一段。
+
+每次推送到 `main` 也会跑同一套检查。测试没通过就不会发 Release：先在 `main` 上修好，再删掉这个还没发布的标签，在修好的提交上重新打。已经发出去的版本不要删标签重打，版本号写错了就再发一个更高的。
 
 ## License
 

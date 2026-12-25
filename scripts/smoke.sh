@@ -7,7 +7,7 @@
 #   bash scripts/smoke.sh                      # 测试 http://127.0.0.1:8888
 #   BASE=http://127.0.0.1:8888/api/v1 bash scripts/smoke.sh
 #
-# 会新建一个角色和一个用户做权限测试，结束时清理掉。
+# 会新建一个角色和一个用户做权限测试，结束时清理掉；另外用内置的演示账号 demo（访客角色）检查一遍。
 #
 # 请求体里的中文写成 JSON 的 \uXXXX 转义，原话写在旁边的注释里。原因是 Windows 上的 curl.exe
 # 是原生程序，命令行参数里的中文会被按系统代码页转换，发出去的就不是 UTF-8 了，存进库的是乱码
@@ -302,6 +302,14 @@ LOGS="$BASE/logs?startTime=$LOG_START&pageSize=100"
 expect_contains "超级管理员的菜单里有操作日志页" '"name":"操作日志"' "$BASE/auth/profile" -H "$ADMIN"
 call "普通用户不能查看操作日志"     403 40300 "$BASE/logs" -H "$USER"
 call "普通用户不能清理操作日志"     403 40300 -X DELETE "$BASE/logs" -H "$USER" -H "$JSON" -d '{"before":1}'
+# 内置的演示账号是访客角色：种子数据不会把只有管理员才看的页面分给它，和 admin 走角色绑定的老逻辑无关
+DEMO_TOKEN=$(login demo "$ADMIN_PASS")
+call "演示账号登录"                 200 0 -X POST "$BASE/auth/login" -H "$JSON" -d "{\"username\":\"demo\",\"password\":\"$ADMIN_PASS\"}"
+DEMO="Authorization: Bearer $DEMO_TOKEN"
+expect_not_contains "演示账号的菜单里没有操作日志页" '"name":"操作日志"' "$BASE/auth/profile" -H "$DEMO"
+call "演示账号不能查看操作日志"     403 40300 "$BASE/logs" -H "$DEMO"
+call "演示账号不能清理操作日志"     403 40300 -X DELETE "$BASE/logs" -H "$DEMO" -H "$JSON" -d '{"before":1}'
+call "演示账号登出"                 200 0 -X POST "$BASE/auth/logout" -H "$DEMO"
 # 清理 1970 年之前的日志：一条也删不掉，但请求是合法的
 expect_contains "清理不存在的旧日志" '"deleted":0' -X DELETE "$BASE/logs" -H "$ADMIN" -H "$JSON" -d '{"before":1}'
 
