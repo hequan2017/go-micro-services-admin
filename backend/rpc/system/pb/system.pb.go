@@ -343,6 +343,201 @@ func (x *GetUserPermsResp) GetIsSuperAdmin() bool {
 	return false
 }
 
+// ChangePassword 修改自己的密码。操作的是当前登录的用户（来自 gRPC metadata），
+// 改完之后它的全部登录会失效，需要重新登录。
+type ChangePasswordReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OldPassword   string                 `protobuf:"bytes,1,opt,name=old_password,json=oldPassword,proto3" json:"old_password,omitempty"`
+	NewPassword   string                 `protobuf:"bytes,2,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangePasswordReq) Reset() {
+	*x = ChangePasswordReq{}
+	mi := &file_system_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangePasswordReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangePasswordReq) ProtoMessage() {}
+
+func (x *ChangePasswordReq) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangePasswordReq.ProtoReflect.Descriptor instead.
+func (*ChangePasswordReq) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ChangePasswordReq) GetOldPassword() string {
+	if x != nil {
+		return x.OldPassword
+	}
+	return ""
+}
+
+func (x *ChangePasswordReq) GetNewPassword() string {
+	if x != nil {
+		return x.NewPassword
+	}
+	return ""
+}
+
+type ChangePasswordResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangePasswordResp) Reset() {
+	*x = ChangePasswordResp{}
+	mi := &file_system_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangePasswordResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangePasswordResp) ProtoMessage() {}
+
+func (x *ChangePasswordResp) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangePasswordResp.ProtoReflect.Descriptor instead.
+func (*ChangePasswordResp) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{7}
+}
+
+// UpdateProfile 修改自己的资料：昵称、邮箱、手机、头像。角色和状态不在这里改。
+type UpdateProfileReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Nickname      string                 `protobuf:"bytes,1,opt,name=nickname,proto3" json:"nickname,omitempty"`
+	Email         string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
+	Mobile        string                 `protobuf:"bytes,3,opt,name=mobile,proto3" json:"mobile,omitempty"`
+	Avatar        string                 `protobuf:"bytes,4,opt,name=avatar,proto3" json:"avatar,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateProfileReq) Reset() {
+	*x = UpdateProfileReq{}
+	mi := &file_system_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateProfileReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateProfileReq) ProtoMessage() {}
+
+func (x *UpdateProfileReq) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateProfileReq.ProtoReflect.Descriptor instead.
+func (*UpdateProfileReq) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *UpdateProfileReq) GetNickname() string {
+	if x != nil {
+		return x.Nickname
+	}
+	return ""
+}
+
+func (x *UpdateProfileReq) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *UpdateProfileReq) GetMobile() string {
+	if x != nil {
+		return x.Mobile
+	}
+	return ""
+}
+
+func (x *UpdateProfileReq) GetAvatar() string {
+	if x != nil {
+		return x.Avatar
+	}
+	return ""
+}
+
+type UpdateProfileResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateProfileResp) Reset() {
+	*x = UpdateProfileResp{}
+	mi := &file_system_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateProfileResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateProfileResp) ProtoMessage() {}
+
+func (x *UpdateProfileResp) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateProfileResp.ProtoReflect.Descriptor instead.
+func (*UpdateProfileResp) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{9}
+}
+
 type User struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Id       uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -365,7 +560,7 @@ type User struct {
 
 func (x *User) Reset() {
 	*x = User{}
-	mi := &file_system_proto_msgTypes[6]
+	mi := &file_system_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -377,7 +572,7 @@ func (x *User) String() string {
 func (*User) ProtoMessage() {}
 
 func (x *User) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[6]
+	mi := &file_system_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -390,7 +585,7 @@ func (x *User) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use User.ProtoReflect.Descriptor instead.
 func (*User) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{6}
+	return file_system_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *User) GetId() uint64 {
@@ -491,7 +686,7 @@ type UserListReq struct {
 
 func (x *UserListReq) Reset() {
 	*x = UserListReq{}
-	mi := &file_system_proto_msgTypes[7]
+	mi := &file_system_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -503,7 +698,7 @@ func (x *UserListReq) String() string {
 func (*UserListReq) ProtoMessage() {}
 
 func (x *UserListReq) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[7]
+	mi := &file_system_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -516,7 +711,7 @@ func (x *UserListReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserListReq.ProtoReflect.Descriptor instead.
 func (*UserListReq) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{7}
+	return file_system_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UserListReq) GetKeyword() string {
@@ -557,7 +752,7 @@ type UserListResp struct {
 
 func (x *UserListResp) Reset() {
 	*x = UserListResp{}
-	mi := &file_system_proto_msgTypes[8]
+	mi := &file_system_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -569,7 +764,7 @@ func (x *UserListResp) String() string {
 func (*UserListResp) ProtoMessage() {}
 
 func (x *UserListResp) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[8]
+	mi := &file_system_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -582,7 +777,7 @@ func (x *UserListResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserListResp.ProtoReflect.Descriptor instead.
 func (*UserListResp) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{8}
+	return file_system_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *UserListResp) GetTotal() int64 {
@@ -608,7 +803,7 @@ type UserDetailReq struct {
 
 func (x *UserDetailReq) Reset() {
 	*x = UserDetailReq{}
-	mi := &file_system_proto_msgTypes[9]
+	mi := &file_system_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -620,7 +815,7 @@ func (x *UserDetailReq) String() string {
 func (*UserDetailReq) ProtoMessage() {}
 
 func (x *UserDetailReq) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[9]
+	mi := &file_system_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -633,7 +828,7 @@ func (x *UserDetailReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserDetailReq.ProtoReflect.Descriptor instead.
 func (*UserDetailReq) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{9}
+	return file_system_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *UserDetailReq) GetId() uint64 {
@@ -652,7 +847,7 @@ type UserDetailResp struct {
 
 func (x *UserDetailResp) Reset() {
 	*x = UserDetailResp{}
-	mi := &file_system_proto_msgTypes[10]
+	mi := &file_system_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -664,7 +859,7 @@ func (x *UserDetailResp) String() string {
 func (*UserDetailResp) ProtoMessage() {}
 
 func (x *UserDetailResp) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[10]
+	mi := &file_system_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -677,7 +872,7 @@ func (x *UserDetailResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserDetailResp.ProtoReflect.Descriptor instead.
 func (*UserDetailResp) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{10}
+	return file_system_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *UserDetailResp) GetUser() *User {
@@ -704,7 +899,7 @@ type UserCreateReq struct {
 
 func (x *UserCreateReq) Reset() {
 	*x = UserCreateReq{}
-	mi := &file_system_proto_msgTypes[11]
+	mi := &file_system_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -716,7 +911,7 @@ func (x *UserCreateReq) String() string {
 func (*UserCreateReq) ProtoMessage() {}
 
 func (x *UserCreateReq) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[11]
+	mi := &file_system_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -729,7 +924,7 @@ func (x *UserCreateReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserCreateReq.ProtoReflect.Descriptor instead.
 func (*UserCreateReq) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{11}
+	return file_system_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *UserCreateReq) GetUsername() string {
@@ -804,7 +999,7 @@ type UserCreateResp struct {
 
 func (x *UserCreateResp) Reset() {
 	*x = UserCreateResp{}
-	mi := &file_system_proto_msgTypes[12]
+	mi := &file_system_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -816,7 +1011,7 @@ func (x *UserCreateResp) String() string {
 func (*UserCreateResp) ProtoMessage() {}
 
 func (x *UserCreateResp) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[12]
+	mi := &file_system_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -829,7 +1024,7 @@ func (x *UserCreateResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserCreateResp.ProtoReflect.Descriptor instead.
 func (*UserCreateResp) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{12}
+	return file_system_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *UserCreateResp) GetId() uint64 {
@@ -854,7 +1049,7 @@ type UserUpdateReq struct {
 
 func (x *UserUpdateReq) Reset() {
 	*x = UserUpdateReq{}
-	mi := &file_system_proto_msgTypes[13]
+	mi := &file_system_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -866,7 +1061,7 @@ func (x *UserUpdateReq) String() string {
 func (*UserUpdateReq) ProtoMessage() {}
 
 func (x *UserUpdateReq) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[13]
+	mi := &file_system_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -879,7 +1074,7 @@ func (x *UserUpdateReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserUpdateReq.ProtoReflect.Descriptor instead.
 func (*UserUpdateReq) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{13}
+	return file_system_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *UserUpdateReq) GetId() uint64 {
@@ -939,7 +1134,7 @@ type UserUpdateResp struct {
 
 func (x *UserUpdateResp) Reset() {
 	*x = UserUpdateResp{}
-	mi := &file_system_proto_msgTypes[14]
+	mi := &file_system_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -951,7 +1146,7 @@ func (x *UserUpdateResp) String() string {
 func (*UserUpdateResp) ProtoMessage() {}
 
 func (x *UserUpdateResp) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[14]
+	mi := &file_system_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -964,7 +1159,7 @@ func (x *UserUpdateResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserUpdateResp.ProtoReflect.Descriptor instead.
 func (*UserUpdateResp) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{14}
+	return file_system_proto_rawDescGZIP(), []int{18}
 }
 
 type UserDeleteReq struct {
@@ -976,7 +1171,7 @@ type UserDeleteReq struct {
 
 func (x *UserDeleteReq) Reset() {
 	*x = UserDeleteReq{}
-	mi := &file_system_proto_msgTypes[15]
+	mi := &file_system_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -988,7 +1183,7 @@ func (x *UserDeleteReq) String() string {
 func (*UserDeleteReq) ProtoMessage() {}
 
 func (x *UserDeleteReq) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[15]
+	mi := &file_system_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1001,7 +1196,7 @@ func (x *UserDeleteReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserDeleteReq.ProtoReflect.Descriptor instead.
 func (*UserDeleteReq) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{15}
+	return file_system_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *UserDeleteReq) GetId() uint64 {
@@ -1019,7 +1214,7 @@ type UserDeleteResp struct {
 
 func (x *UserDeleteResp) Reset() {
 	*x = UserDeleteResp{}
-	mi := &file_system_proto_msgTypes[16]
+	mi := &file_system_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1031,7 +1226,7 @@ func (x *UserDeleteResp) String() string {
 func (*UserDeleteResp) ProtoMessage() {}
 
 func (x *UserDeleteResp) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[16]
+	mi := &file_system_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1044,7 +1239,7 @@ func (x *UserDeleteResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserDeleteResp.ProtoReflect.Descriptor instead.
 func (*UserDeleteResp) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{16}
+	return file_system_proto_rawDescGZIP(), []int{20}
 }
 
 type UserSetStatusReq struct {
@@ -1057,7 +1252,7 @@ type UserSetStatusReq struct {
 
 func (x *UserSetStatusReq) Reset() {
 	*x = UserSetStatusReq{}
-	mi := &file_system_proto_msgTypes[17]
+	mi := &file_system_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1069,7 +1264,7 @@ func (x *UserSetStatusReq) String() string {
 func (*UserSetStatusReq) ProtoMessage() {}
 
 func (x *UserSetStatusReq) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[17]
+	mi := &file_system_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1082,7 +1277,7 @@ func (x *UserSetStatusReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserSetStatusReq.ProtoReflect.Descriptor instead.
 func (*UserSetStatusReq) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{17}
+	return file_system_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *UserSetStatusReq) GetId() uint64 {
@@ -1107,7 +1302,7 @@ type UserSetStatusResp struct {
 
 func (x *UserSetStatusResp) Reset() {
 	*x = UserSetStatusResp{}
-	mi := &file_system_proto_msgTypes[18]
+	mi := &file_system_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1119,7 +1314,7 @@ func (x *UserSetStatusResp) String() string {
 func (*UserSetStatusResp) ProtoMessage() {}
 
 func (x *UserSetStatusResp) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[18]
+	mi := &file_system_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1132,7 +1327,7 @@ func (x *UserSetStatusResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserSetStatusResp.ProtoReflect.Descriptor instead.
 func (*UserSetStatusResp) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{18}
+	return file_system_proto_rawDescGZIP(), []int{22}
 }
 
 type UserResetPasswordReq struct {
@@ -1145,7 +1340,7 @@ type UserResetPasswordReq struct {
 
 func (x *UserResetPasswordReq) Reset() {
 	*x = UserResetPasswordReq{}
-	mi := &file_system_proto_msgTypes[19]
+	mi := &file_system_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1157,7 +1352,7 @@ func (x *UserResetPasswordReq) String() string {
 func (*UserResetPasswordReq) ProtoMessage() {}
 
 func (x *UserResetPasswordReq) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[19]
+	mi := &file_system_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1170,7 +1365,7 @@ func (x *UserResetPasswordReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserResetPasswordReq.ProtoReflect.Descriptor instead.
 func (*UserResetPasswordReq) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{19}
+	return file_system_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *UserResetPasswordReq) GetId() uint64 {
@@ -1195,7 +1390,7 @@ type UserResetPasswordResp struct {
 
 func (x *UserResetPasswordResp) Reset() {
 	*x = UserResetPasswordResp{}
-	mi := &file_system_proto_msgTypes[20]
+	mi := &file_system_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1207,7 +1402,7 @@ func (x *UserResetPasswordResp) String() string {
 func (*UserResetPasswordResp) ProtoMessage() {}
 
 func (x *UserResetPasswordResp) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[20]
+	mi := &file_system_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1220,7 +1415,7 @@ func (x *UserResetPasswordResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserResetPasswordResp.ProtoReflect.Descriptor instead.
 func (*UserResetPasswordResp) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{20}
+	return file_system_proto_rawDescGZIP(), []int{24}
 }
 
 type Role struct {
@@ -1242,7 +1437,7 @@ type Role struct {
 
 func (x *Role) Reset() {
 	*x = Role{}
-	mi := &file_system_proto_msgTypes[21]
+	mi := &file_system_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1254,7 +1449,7 @@ func (x *Role) String() string {
 func (*Role) ProtoMessage() {}
 
 func (x *Role) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[21]
+	mi := &file_system_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1267,7 +1462,7 @@ func (x *Role) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Role.ProtoReflect.Descriptor instead.
 func (*Role) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{21}
+	return file_system_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *Role) GetId() uint64 {
@@ -1338,7 +1533,7 @@ type RoleListReq struct {
 
 func (x *RoleListReq) Reset() {
 	*x = RoleListReq{}
-	mi := &file_system_proto_msgTypes[22]
+	mi := &file_system_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1350,7 +1545,7 @@ func (x *RoleListReq) String() string {
 func (*RoleListReq) ProtoMessage() {}
 
 func (x *RoleListReq) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[22]
+	mi := &file_system_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1363,7 +1558,7 @@ func (x *RoleListReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoleListReq.ProtoReflect.Descriptor instead.
 func (*RoleListReq) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{22}
+	return file_system_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *RoleListReq) GetKeyword() string {
@@ -1397,7 +1592,7 @@ type RoleListResp struct {
 
 func (x *RoleListResp) Reset() {
 	*x = RoleListResp{}
-	mi := &file_system_proto_msgTypes[23]
+	mi := &file_system_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1409,7 +1604,7 @@ func (x *RoleListResp) String() string {
 func (*RoleListResp) ProtoMessage() {}
 
 func (x *RoleListResp) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[23]
+	mi := &file_system_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1422,7 +1617,7 @@ func (x *RoleListResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoleListResp.ProtoReflect.Descriptor instead.
 func (*RoleListResp) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{23}
+	return file_system_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *RoleListResp) GetTotal() int64 {
@@ -1448,7 +1643,7 @@ type RoleDetailReq struct {
 
 func (x *RoleDetailReq) Reset() {
 	*x = RoleDetailReq{}
-	mi := &file_system_proto_msgTypes[24]
+	mi := &file_system_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1460,7 +1655,7 @@ func (x *RoleDetailReq) String() string {
 func (*RoleDetailReq) ProtoMessage() {}
 
 func (x *RoleDetailReq) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[24]
+	mi := &file_system_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1473,7 +1668,7 @@ func (x *RoleDetailReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoleDetailReq.ProtoReflect.Descriptor instead.
 func (*RoleDetailReq) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{24}
+	return file_system_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *RoleDetailReq) GetId() uint64 {
@@ -1493,7 +1688,7 @@ type RoleDetailResp struct {
 
 func (x *RoleDetailResp) Reset() {
 	*x = RoleDetailResp{}
-	mi := &file_system_proto_msgTypes[25]
+	mi := &file_system_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1505,7 +1700,7 @@ func (x *RoleDetailResp) String() string {
 func (*RoleDetailResp) ProtoMessage() {}
 
 func (x *RoleDetailResp) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[25]
+	mi := &file_system_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1518,7 +1713,7 @@ func (x *RoleDetailResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoleDetailResp.ProtoReflect.Descriptor instead.
 func (*RoleDetailResp) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{25}
+	return file_system_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *RoleDetailResp) GetRole() *Role {
@@ -1549,7 +1744,7 @@ type RoleCreateReq struct {
 
 func (x *RoleCreateReq) Reset() {
 	*x = RoleCreateReq{}
-	mi := &file_system_proto_msgTypes[26]
+	mi := &file_system_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1561,7 +1756,7 @@ func (x *RoleCreateReq) String() string {
 func (*RoleCreateReq) ProtoMessage() {}
 
 func (x *RoleCreateReq) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[26]
+	mi := &file_system_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1574,7 +1769,7 @@ func (x *RoleCreateReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoleCreateReq.ProtoReflect.Descriptor instead.
 func (*RoleCreateReq) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{26}
+	return file_system_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *RoleCreateReq) GetName() string {
@@ -1628,7 +1823,7 @@ type RoleCreateResp struct {
 
 func (x *RoleCreateResp) Reset() {
 	*x = RoleCreateResp{}
-	mi := &file_system_proto_msgTypes[27]
+	mi := &file_system_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1640,7 +1835,7 @@ func (x *RoleCreateResp) String() string {
 func (*RoleCreateResp) ProtoMessage() {}
 
 func (x *RoleCreateResp) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[27]
+	mi := &file_system_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1653,7 +1848,7 @@ func (x *RoleCreateResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoleCreateResp.ProtoReflect.Descriptor instead.
 func (*RoleCreateResp) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{27}
+	return file_system_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *RoleCreateResp) GetId() uint64 {
@@ -1677,7 +1872,7 @@ type RoleUpdateReq struct {
 
 func (x *RoleUpdateReq) Reset() {
 	*x = RoleUpdateReq{}
-	mi := &file_system_proto_msgTypes[28]
+	mi := &file_system_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1689,7 +1884,7 @@ func (x *RoleUpdateReq) String() string {
 func (*RoleUpdateReq) ProtoMessage() {}
 
 func (x *RoleUpdateReq) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[28]
+	mi := &file_system_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1702,7 +1897,7 @@ func (x *RoleUpdateReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoleUpdateReq.ProtoReflect.Descriptor instead.
 func (*RoleUpdateReq) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{28}
+	return file_system_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *RoleUpdateReq) GetId() uint64 {
@@ -1755,7 +1950,7 @@ type RoleUpdateResp struct {
 
 func (x *RoleUpdateResp) Reset() {
 	*x = RoleUpdateResp{}
-	mi := &file_system_proto_msgTypes[29]
+	mi := &file_system_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1767,7 +1962,7 @@ func (x *RoleUpdateResp) String() string {
 func (*RoleUpdateResp) ProtoMessage() {}
 
 func (x *RoleUpdateResp) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[29]
+	mi := &file_system_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1780,7 +1975,7 @@ func (x *RoleUpdateResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoleUpdateResp.ProtoReflect.Descriptor instead.
 func (*RoleUpdateResp) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{29}
+	return file_system_proto_rawDescGZIP(), []int{33}
 }
 
 type RoleDeleteReq struct {
@@ -1792,7 +1987,7 @@ type RoleDeleteReq struct {
 
 func (x *RoleDeleteReq) Reset() {
 	*x = RoleDeleteReq{}
-	mi := &file_system_proto_msgTypes[30]
+	mi := &file_system_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1804,7 +1999,7 @@ func (x *RoleDeleteReq) String() string {
 func (*RoleDeleteReq) ProtoMessage() {}
 
 func (x *RoleDeleteReq) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[30]
+	mi := &file_system_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1817,7 +2012,7 @@ func (x *RoleDeleteReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoleDeleteReq.ProtoReflect.Descriptor instead.
 func (*RoleDeleteReq) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{30}
+	return file_system_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *RoleDeleteReq) GetId() uint64 {
@@ -1835,7 +2030,7 @@ type RoleDeleteResp struct {
 
 func (x *RoleDeleteResp) Reset() {
 	*x = RoleDeleteResp{}
-	mi := &file_system_proto_msgTypes[31]
+	mi := &file_system_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1847,7 +2042,7 @@ func (x *RoleDeleteResp) String() string {
 func (*RoleDeleteResp) ProtoMessage() {}
 
 func (x *RoleDeleteResp) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[31]
+	mi := &file_system_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1860,7 +2055,7 @@ func (x *RoleDeleteResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoleDeleteResp.ProtoReflect.Descriptor instead.
 func (*RoleDeleteResp) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{31}
+	return file_system_proto_rawDescGZIP(), []int{35}
 }
 
 type RoleSetMenusReq struct {
@@ -1873,7 +2068,7 @@ type RoleSetMenusReq struct {
 
 func (x *RoleSetMenusReq) Reset() {
 	*x = RoleSetMenusReq{}
-	mi := &file_system_proto_msgTypes[32]
+	mi := &file_system_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1885,7 +2080,7 @@ func (x *RoleSetMenusReq) String() string {
 func (*RoleSetMenusReq) ProtoMessage() {}
 
 func (x *RoleSetMenusReq) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[32]
+	mi := &file_system_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1898,7 +2093,7 @@ func (x *RoleSetMenusReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoleSetMenusReq.ProtoReflect.Descriptor instead.
 func (*RoleSetMenusReq) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{32}
+	return file_system_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *RoleSetMenusReq) GetId() uint64 {
@@ -1923,7 +2118,7 @@ type RoleSetMenusResp struct {
 
 func (x *RoleSetMenusResp) Reset() {
 	*x = RoleSetMenusResp{}
-	mi := &file_system_proto_msgTypes[33]
+	mi := &file_system_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1935,7 +2130,7 @@ func (x *RoleSetMenusResp) String() string {
 func (*RoleSetMenusResp) ProtoMessage() {}
 
 func (x *RoleSetMenusResp) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[33]
+	mi := &file_system_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1948,7 +2143,7 @@ func (x *RoleSetMenusResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoleSetMenusResp.ProtoReflect.Descriptor instead.
 func (*RoleSetMenusResp) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{33}
+	return file_system_proto_rawDescGZIP(), []int{37}
 }
 
 type Menu struct {
@@ -1980,7 +2175,7 @@ type Menu struct {
 
 func (x *Menu) Reset() {
 	*x = Menu{}
-	mi := &file_system_proto_msgTypes[34]
+	mi := &file_system_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1992,7 +2187,7 @@ func (x *Menu) String() string {
 func (*Menu) ProtoMessage() {}
 
 func (x *Menu) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[34]
+	mi := &file_system_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2005,7 +2200,7 @@ func (x *Menu) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Menu.ProtoReflect.Descriptor instead.
 func (*Menu) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{34}
+	return file_system_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *Menu) GetId() uint64 {
@@ -2107,7 +2302,7 @@ type MenuListReq struct {
 
 func (x *MenuListReq) Reset() {
 	*x = MenuListReq{}
-	mi := &file_system_proto_msgTypes[35]
+	mi := &file_system_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2119,7 +2314,7 @@ func (x *MenuListReq) String() string {
 func (*MenuListReq) ProtoMessage() {}
 
 func (x *MenuListReq) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[35]
+	mi := &file_system_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2132,7 +2327,7 @@ func (x *MenuListReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MenuListReq.ProtoReflect.Descriptor instead.
 func (*MenuListReq) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{35}
+	return file_system_proto_rawDescGZIP(), []int{39}
 }
 
 type MenuListResp struct {
@@ -2144,7 +2339,7 @@ type MenuListResp struct {
 
 func (x *MenuListResp) Reset() {
 	*x = MenuListResp{}
-	mi := &file_system_proto_msgTypes[36]
+	mi := &file_system_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2156,7 +2351,7 @@ func (x *MenuListResp) String() string {
 func (*MenuListResp) ProtoMessage() {}
 
 func (x *MenuListResp) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[36]
+	mi := &file_system_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2169,7 +2364,7 @@ func (x *MenuListResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MenuListResp.ProtoReflect.Descriptor instead.
 func (*MenuListResp) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{36}
+	return file_system_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *MenuListResp) GetList() []*Menu {
@@ -2196,7 +2391,7 @@ type MenuCreateReq struct {
 
 func (x *MenuCreateReq) Reset() {
 	*x = MenuCreateReq{}
-	mi := &file_system_proto_msgTypes[37]
+	mi := &file_system_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2208,7 +2403,7 @@ func (x *MenuCreateReq) String() string {
 func (*MenuCreateReq) ProtoMessage() {}
 
 func (x *MenuCreateReq) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[37]
+	mi := &file_system_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2221,7 +2416,7 @@ func (x *MenuCreateReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MenuCreateReq.ProtoReflect.Descriptor instead.
 func (*MenuCreateReq) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{37}
+	return file_system_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *MenuCreateReq) GetParentId() uint64 {
@@ -2296,7 +2491,7 @@ type MenuCreateResp struct {
 
 func (x *MenuCreateResp) Reset() {
 	*x = MenuCreateResp{}
-	mi := &file_system_proto_msgTypes[38]
+	mi := &file_system_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2308,7 +2503,7 @@ func (x *MenuCreateResp) String() string {
 func (*MenuCreateResp) ProtoMessage() {}
 
 func (x *MenuCreateResp) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[38]
+	mi := &file_system_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2321,7 +2516,7 @@ func (x *MenuCreateResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MenuCreateResp.ProtoReflect.Descriptor instead.
 func (*MenuCreateResp) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{38}
+	return file_system_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *MenuCreateResp) GetId() uint64 {
@@ -2349,7 +2544,7 @@ type MenuUpdateReq struct {
 
 func (x *MenuUpdateReq) Reset() {
 	*x = MenuUpdateReq{}
-	mi := &file_system_proto_msgTypes[39]
+	mi := &file_system_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2361,7 +2556,7 @@ func (x *MenuUpdateReq) String() string {
 func (*MenuUpdateReq) ProtoMessage() {}
 
 func (x *MenuUpdateReq) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[39]
+	mi := &file_system_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2374,7 +2569,7 @@ func (x *MenuUpdateReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MenuUpdateReq.ProtoReflect.Descriptor instead.
 func (*MenuUpdateReq) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{39}
+	return file_system_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *MenuUpdateReq) GetId() uint64 {
@@ -2455,7 +2650,7 @@ type MenuUpdateResp struct {
 
 func (x *MenuUpdateResp) Reset() {
 	*x = MenuUpdateResp{}
-	mi := &file_system_proto_msgTypes[40]
+	mi := &file_system_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2467,7 +2662,7 @@ func (x *MenuUpdateResp) String() string {
 func (*MenuUpdateResp) ProtoMessage() {}
 
 func (x *MenuUpdateResp) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[40]
+	mi := &file_system_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2480,7 +2675,7 @@ func (x *MenuUpdateResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MenuUpdateResp.ProtoReflect.Descriptor instead.
 func (*MenuUpdateResp) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{40}
+	return file_system_proto_rawDescGZIP(), []int{44}
 }
 
 type MenuDeleteReq struct {
@@ -2492,7 +2687,7 @@ type MenuDeleteReq struct {
 
 func (x *MenuDeleteReq) Reset() {
 	*x = MenuDeleteReq{}
-	mi := &file_system_proto_msgTypes[41]
+	mi := &file_system_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2504,7 +2699,7 @@ func (x *MenuDeleteReq) String() string {
 func (*MenuDeleteReq) ProtoMessage() {}
 
 func (x *MenuDeleteReq) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[41]
+	mi := &file_system_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2517,7 +2712,7 @@ func (x *MenuDeleteReq) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MenuDeleteReq.ProtoReflect.Descriptor instead.
 func (*MenuDeleteReq) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{41}
+	return file_system_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *MenuDeleteReq) GetId() uint64 {
@@ -2535,7 +2730,7 @@ type MenuDeleteResp struct {
 
 func (x *MenuDeleteResp) Reset() {
 	*x = MenuDeleteResp{}
-	mi := &file_system_proto_msgTypes[42]
+	mi := &file_system_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2547,7 +2742,7 @@ func (x *MenuDeleteResp) String() string {
 func (*MenuDeleteResp) ProtoMessage() {}
 
 func (x *MenuDeleteResp) ProtoReflect() protoreflect.Message {
-	mi := &file_system_proto_msgTypes[42]
+	mi := &file_system_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2560,7 +2755,104 @@ func (x *MenuDeleteResp) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MenuDeleteResp.ProtoReflect.Descriptor instead.
 func (*MenuDeleteResp) Descriptor() ([]byte, []int) {
-	return file_system_proto_rawDescGZIP(), []int{42}
+	return file_system_proto_rawDescGZIP(), []int{46}
+}
+
+// Stats 首页展示用的数量统计。
+type StatsReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StatsReq) Reset() {
+	*x = StatsReq{}
+	mi := &file_system_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StatsReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StatsReq) ProtoMessage() {}
+
+func (x *StatsReq) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StatsReq.ProtoReflect.Descriptor instead.
+func (*StatsReq) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{47}
+}
+
+type StatsResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserCount     int64                  `protobuf:"varint,1,opt,name=user_count,json=userCount,proto3" json:"user_count,omitempty"`
+	RoleCount     int64                  `protobuf:"varint,2,opt,name=role_count,json=roleCount,proto3" json:"role_count,omitempty"`
+	MenuCount     int64                  `protobuf:"varint,3,opt,name=menu_count,json=menuCount,proto3" json:"menu_count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StatsResp) Reset() {
+	*x = StatsResp{}
+	mi := &file_system_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StatsResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StatsResp) ProtoMessage() {}
+
+func (x *StatsResp) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StatsResp.ProtoReflect.Descriptor instead.
+func (*StatsResp) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *StatsResp) GetUserCount() int64 {
+	if x != nil {
+		return x.UserCount
+	}
+	return 0
+}
+
+func (x *StatsResp) GetRoleCount() int64 {
+	if x != nil {
+		return x.RoleCount
+	}
+	return 0
+}
+
+func (x *StatsResp) GetMenuCount() int64 {
+	if x != nil {
+		return x.MenuCount
+	}
+	return 0
 }
 
 var File_system_proto protoreflect.FileDescriptor
@@ -2586,7 +2878,17 @@ const file_system_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\x04R\x06userId\"N\n" +
 	"\x10GetUserPermsResp\x12\x14\n" +
 	"\x05perms\x18\x01 \x03(\tR\x05perms\x12$\n" +
-	"\x0eis_super_admin\x18\x02 \x01(\bR\fisSuperAdmin\"\xbc\x02\n" +
+	"\x0eis_super_admin\x18\x02 \x01(\bR\fisSuperAdmin\"Y\n" +
+	"\x11ChangePasswordReq\x12!\n" +
+	"\fold_password\x18\x01 \x01(\tR\voldPassword\x12!\n" +
+	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\"\x14\n" +
+	"\x12ChangePasswordResp\"t\n" +
+	"\x10UpdateProfileReq\x12\x1a\n" +
+	"\bnickname\x18\x01 \x01(\tR\bnickname\x12\x14\n" +
+	"\x05email\x18\x02 \x01(\tR\x05email\x12\x16\n" +
+	"\x06mobile\x18\x03 \x01(\tR\x06mobile\x12\x16\n" +
+	"\x06avatar\x18\x04 \x01(\tR\x06avatar\"\x13\n" +
+	"\x11UpdateProfileResp\"\xbc\x02\n" +
 	"\x04User\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x1a\n" +
 	"\busername\x18\x02 \x01(\tR\busername\x12\x1a\n" +
@@ -2749,12 +3051,23 @@ const file_system_proto_rawDesc = "" +
 	"\x0eMenuUpdateResp\"\x1f\n" +
 	"\rMenuDeleteReq\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\"\x10\n" +
-	"\x0eMenuDeleteResp2\xd5\t\n" +
+	"\x0eMenuDeleteResp\"\n" +
+	"\n" +
+	"\bStatsReq\"h\n" +
+	"\tStatsResp\x12\x1d\n" +
+	"\n" +
+	"user_count\x18\x01 \x01(\x03R\tuserCount\x12\x1d\n" +
+	"\n" +
+	"role_count\x18\x02 \x01(\x03R\troleCount\x12\x1d\n" +
+	"\n" +
+	"menu_count\x18\x03 \x01(\x03R\tmenuCount2\x92\v\n" +
 	"\x06System\x12,\n" +
 	"\x05Login\x12\x10.system.LoginReq\x1a\x11.system.LoginResp\x12;\n" +
 	"\n" +
 	"GetProfile\x12\x15.system.GetProfileReq\x1a\x16.system.GetProfileResp\x12A\n" +
-	"\fGetUserPerms\x12\x17.system.GetUserPermsReq\x1a\x18.system.GetUserPermsResp\x125\n" +
+	"\fGetUserPerms\x12\x17.system.GetUserPermsReq\x1a\x18.system.GetUserPermsResp\x12G\n" +
+	"\x0eChangePassword\x12\x19.system.ChangePasswordReq\x1a\x1a.system.ChangePasswordResp\x12D\n" +
+	"\rUpdateProfile\x12\x18.system.UpdateProfileReq\x1a\x19.system.UpdateProfileResp\x125\n" +
 	"\bUserList\x12\x13.system.UserListReq\x1a\x14.system.UserListResp\x12;\n" +
 	"\n" +
 	"UserDetail\x12\x15.system.UserDetailReq\x1a\x16.system.UserDetailResp\x12;\n" +
@@ -2782,7 +3095,8 @@ const file_system_proto_rawDesc = "" +
 	"\n" +
 	"MenuUpdate\x12\x15.system.MenuUpdateReq\x1a\x16.system.MenuUpdateResp\x12;\n" +
 	"\n" +
-	"MenuDelete\x12\x15.system.MenuDeleteReq\x1a\x16.system.MenuDeleteRespB\x06Z\x04./pbb\x06proto3"
+	"MenuDelete\x12\x15.system.MenuDeleteReq\x1a\x16.system.MenuDeleteResp\x12,\n" +
+	"\x05Stats\x12\x10.system.StatsReq\x1a\x11.system.StatsRespB\x06Z\x04./pbb\x06proto3"
 
 var (
 	file_system_proto_rawDescOnce sync.Once
@@ -2796,7 +3110,7 @@ func file_system_proto_rawDescGZIP() []byte {
 	return file_system_proto_rawDescData
 }
 
-var file_system_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
+var file_system_proto_msgTypes = make([]protoimpl.MessageInfo, 49)
 var file_system_proto_goTypes = []any{
 	(*LoginReq)(nil),              // 0: system.LoginReq
 	(*LoginResp)(nil),             // 1: system.LoginResp
@@ -2804,95 +3118,107 @@ var file_system_proto_goTypes = []any{
 	(*GetProfileResp)(nil),        // 3: system.GetProfileResp
 	(*GetUserPermsReq)(nil),       // 4: system.GetUserPermsReq
 	(*GetUserPermsResp)(nil),      // 5: system.GetUserPermsResp
-	(*User)(nil),                  // 6: system.User
-	(*UserListReq)(nil),           // 7: system.UserListReq
-	(*UserListResp)(nil),          // 8: system.UserListResp
-	(*UserDetailReq)(nil),         // 9: system.UserDetailReq
-	(*UserDetailResp)(nil),        // 10: system.UserDetailResp
-	(*UserCreateReq)(nil),         // 11: system.UserCreateReq
-	(*UserCreateResp)(nil),        // 12: system.UserCreateResp
-	(*UserUpdateReq)(nil),         // 13: system.UserUpdateReq
-	(*UserUpdateResp)(nil),        // 14: system.UserUpdateResp
-	(*UserDeleteReq)(nil),         // 15: system.UserDeleteReq
-	(*UserDeleteResp)(nil),        // 16: system.UserDeleteResp
-	(*UserSetStatusReq)(nil),      // 17: system.UserSetStatusReq
-	(*UserSetStatusResp)(nil),     // 18: system.UserSetStatusResp
-	(*UserResetPasswordReq)(nil),  // 19: system.UserResetPasswordReq
-	(*UserResetPasswordResp)(nil), // 20: system.UserResetPasswordResp
-	(*Role)(nil),                  // 21: system.Role
-	(*RoleListReq)(nil),           // 22: system.RoleListReq
-	(*RoleListResp)(nil),          // 23: system.RoleListResp
-	(*RoleDetailReq)(nil),         // 24: system.RoleDetailReq
-	(*RoleDetailResp)(nil),        // 25: system.RoleDetailResp
-	(*RoleCreateReq)(nil),         // 26: system.RoleCreateReq
-	(*RoleCreateResp)(nil),        // 27: system.RoleCreateResp
-	(*RoleUpdateReq)(nil),         // 28: system.RoleUpdateReq
-	(*RoleUpdateResp)(nil),        // 29: system.RoleUpdateResp
-	(*RoleDeleteReq)(nil),         // 30: system.RoleDeleteReq
-	(*RoleDeleteResp)(nil),        // 31: system.RoleDeleteResp
-	(*RoleSetMenusReq)(nil),       // 32: system.RoleSetMenusReq
-	(*RoleSetMenusResp)(nil),      // 33: system.RoleSetMenusResp
-	(*Menu)(nil),                  // 34: system.Menu
-	(*MenuListReq)(nil),           // 35: system.MenuListReq
-	(*MenuListResp)(nil),          // 36: system.MenuListResp
-	(*MenuCreateReq)(nil),         // 37: system.MenuCreateReq
-	(*MenuCreateResp)(nil),        // 38: system.MenuCreateResp
-	(*MenuUpdateReq)(nil),         // 39: system.MenuUpdateReq
-	(*MenuUpdateResp)(nil),        // 40: system.MenuUpdateResp
-	(*MenuDeleteReq)(nil),         // 41: system.MenuDeleteReq
-	(*MenuDeleteResp)(nil),        // 42: system.MenuDeleteResp
+	(*ChangePasswordReq)(nil),     // 6: system.ChangePasswordReq
+	(*ChangePasswordResp)(nil),    // 7: system.ChangePasswordResp
+	(*UpdateProfileReq)(nil),      // 8: system.UpdateProfileReq
+	(*UpdateProfileResp)(nil),     // 9: system.UpdateProfileResp
+	(*User)(nil),                  // 10: system.User
+	(*UserListReq)(nil),           // 11: system.UserListReq
+	(*UserListResp)(nil),          // 12: system.UserListResp
+	(*UserDetailReq)(nil),         // 13: system.UserDetailReq
+	(*UserDetailResp)(nil),        // 14: system.UserDetailResp
+	(*UserCreateReq)(nil),         // 15: system.UserCreateReq
+	(*UserCreateResp)(nil),        // 16: system.UserCreateResp
+	(*UserUpdateReq)(nil),         // 17: system.UserUpdateReq
+	(*UserUpdateResp)(nil),        // 18: system.UserUpdateResp
+	(*UserDeleteReq)(nil),         // 19: system.UserDeleteReq
+	(*UserDeleteResp)(nil),        // 20: system.UserDeleteResp
+	(*UserSetStatusReq)(nil),      // 21: system.UserSetStatusReq
+	(*UserSetStatusResp)(nil),     // 22: system.UserSetStatusResp
+	(*UserResetPasswordReq)(nil),  // 23: system.UserResetPasswordReq
+	(*UserResetPasswordResp)(nil), // 24: system.UserResetPasswordResp
+	(*Role)(nil),                  // 25: system.Role
+	(*RoleListReq)(nil),           // 26: system.RoleListReq
+	(*RoleListResp)(nil),          // 27: system.RoleListResp
+	(*RoleDetailReq)(nil),         // 28: system.RoleDetailReq
+	(*RoleDetailResp)(nil),        // 29: system.RoleDetailResp
+	(*RoleCreateReq)(nil),         // 30: system.RoleCreateReq
+	(*RoleCreateResp)(nil),        // 31: system.RoleCreateResp
+	(*RoleUpdateReq)(nil),         // 32: system.RoleUpdateReq
+	(*RoleUpdateResp)(nil),        // 33: system.RoleUpdateResp
+	(*RoleDeleteReq)(nil),         // 34: system.RoleDeleteReq
+	(*RoleDeleteResp)(nil),        // 35: system.RoleDeleteResp
+	(*RoleSetMenusReq)(nil),       // 36: system.RoleSetMenusReq
+	(*RoleSetMenusResp)(nil),      // 37: system.RoleSetMenusResp
+	(*Menu)(nil),                  // 38: system.Menu
+	(*MenuListReq)(nil),           // 39: system.MenuListReq
+	(*MenuListResp)(nil),          // 40: system.MenuListResp
+	(*MenuCreateReq)(nil),         // 41: system.MenuCreateReq
+	(*MenuCreateResp)(nil),        // 42: system.MenuCreateResp
+	(*MenuUpdateReq)(nil),         // 43: system.MenuUpdateReq
+	(*MenuUpdateResp)(nil),        // 44: system.MenuUpdateResp
+	(*MenuDeleteReq)(nil),         // 45: system.MenuDeleteReq
+	(*MenuDeleteResp)(nil),        // 46: system.MenuDeleteResp
+	(*StatsReq)(nil),              // 47: system.StatsReq
+	(*StatsResp)(nil),             // 48: system.StatsResp
 }
 var file_system_proto_depIdxs = []int32{
-	6,  // 0: system.GetProfileResp.user:type_name -> system.User
-	34, // 1: system.GetProfileResp.menus:type_name -> system.Menu
-	6,  // 2: system.UserListResp.list:type_name -> system.User
-	6,  // 3: system.UserDetailResp.user:type_name -> system.User
-	21, // 4: system.RoleListResp.list:type_name -> system.Role
-	21, // 5: system.RoleDetailResp.role:type_name -> system.Role
-	34, // 6: system.Menu.children:type_name -> system.Menu
-	34, // 7: system.MenuListResp.list:type_name -> system.Menu
+	10, // 0: system.GetProfileResp.user:type_name -> system.User
+	38, // 1: system.GetProfileResp.menus:type_name -> system.Menu
+	10, // 2: system.UserListResp.list:type_name -> system.User
+	10, // 3: system.UserDetailResp.user:type_name -> system.User
+	25, // 4: system.RoleListResp.list:type_name -> system.Role
+	25, // 5: system.RoleDetailResp.role:type_name -> system.Role
+	38, // 6: system.Menu.children:type_name -> system.Menu
+	38, // 7: system.MenuListResp.list:type_name -> system.Menu
 	0,  // 8: system.System.Login:input_type -> system.LoginReq
 	2,  // 9: system.System.GetProfile:input_type -> system.GetProfileReq
 	4,  // 10: system.System.GetUserPerms:input_type -> system.GetUserPermsReq
-	7,  // 11: system.System.UserList:input_type -> system.UserListReq
-	9,  // 12: system.System.UserDetail:input_type -> system.UserDetailReq
-	11, // 13: system.System.UserCreate:input_type -> system.UserCreateReq
-	13, // 14: system.System.UserUpdate:input_type -> system.UserUpdateReq
-	15, // 15: system.System.UserDelete:input_type -> system.UserDeleteReq
-	17, // 16: system.System.UserSetStatus:input_type -> system.UserSetStatusReq
-	19, // 17: system.System.UserResetPassword:input_type -> system.UserResetPasswordReq
-	22, // 18: system.System.RoleList:input_type -> system.RoleListReq
-	24, // 19: system.System.RoleDetail:input_type -> system.RoleDetailReq
-	26, // 20: system.System.RoleCreate:input_type -> system.RoleCreateReq
-	28, // 21: system.System.RoleUpdate:input_type -> system.RoleUpdateReq
-	30, // 22: system.System.RoleDelete:input_type -> system.RoleDeleteReq
-	32, // 23: system.System.RoleSetMenus:input_type -> system.RoleSetMenusReq
-	35, // 24: system.System.MenuList:input_type -> system.MenuListReq
-	37, // 25: system.System.MenuCreate:input_type -> system.MenuCreateReq
-	39, // 26: system.System.MenuUpdate:input_type -> system.MenuUpdateReq
-	41, // 27: system.System.MenuDelete:input_type -> system.MenuDeleteReq
-	1,  // 28: system.System.Login:output_type -> system.LoginResp
-	3,  // 29: system.System.GetProfile:output_type -> system.GetProfileResp
-	5,  // 30: system.System.GetUserPerms:output_type -> system.GetUserPermsResp
-	8,  // 31: system.System.UserList:output_type -> system.UserListResp
-	10, // 32: system.System.UserDetail:output_type -> system.UserDetailResp
-	12, // 33: system.System.UserCreate:output_type -> system.UserCreateResp
-	14, // 34: system.System.UserUpdate:output_type -> system.UserUpdateResp
-	16, // 35: system.System.UserDelete:output_type -> system.UserDeleteResp
-	18, // 36: system.System.UserSetStatus:output_type -> system.UserSetStatusResp
-	20, // 37: system.System.UserResetPassword:output_type -> system.UserResetPasswordResp
-	23, // 38: system.System.RoleList:output_type -> system.RoleListResp
-	25, // 39: system.System.RoleDetail:output_type -> system.RoleDetailResp
-	27, // 40: system.System.RoleCreate:output_type -> system.RoleCreateResp
-	29, // 41: system.System.RoleUpdate:output_type -> system.RoleUpdateResp
-	31, // 42: system.System.RoleDelete:output_type -> system.RoleDeleteResp
-	33, // 43: system.System.RoleSetMenus:output_type -> system.RoleSetMenusResp
-	36, // 44: system.System.MenuList:output_type -> system.MenuListResp
-	38, // 45: system.System.MenuCreate:output_type -> system.MenuCreateResp
-	40, // 46: system.System.MenuUpdate:output_type -> system.MenuUpdateResp
-	42, // 47: system.System.MenuDelete:output_type -> system.MenuDeleteResp
-	28, // [28:48] is the sub-list for method output_type
-	8,  // [8:28] is the sub-list for method input_type
+	6,  // 11: system.System.ChangePassword:input_type -> system.ChangePasswordReq
+	8,  // 12: system.System.UpdateProfile:input_type -> system.UpdateProfileReq
+	11, // 13: system.System.UserList:input_type -> system.UserListReq
+	13, // 14: system.System.UserDetail:input_type -> system.UserDetailReq
+	15, // 15: system.System.UserCreate:input_type -> system.UserCreateReq
+	17, // 16: system.System.UserUpdate:input_type -> system.UserUpdateReq
+	19, // 17: system.System.UserDelete:input_type -> system.UserDeleteReq
+	21, // 18: system.System.UserSetStatus:input_type -> system.UserSetStatusReq
+	23, // 19: system.System.UserResetPassword:input_type -> system.UserResetPasswordReq
+	26, // 20: system.System.RoleList:input_type -> system.RoleListReq
+	28, // 21: system.System.RoleDetail:input_type -> system.RoleDetailReq
+	30, // 22: system.System.RoleCreate:input_type -> system.RoleCreateReq
+	32, // 23: system.System.RoleUpdate:input_type -> system.RoleUpdateReq
+	34, // 24: system.System.RoleDelete:input_type -> system.RoleDeleteReq
+	36, // 25: system.System.RoleSetMenus:input_type -> system.RoleSetMenusReq
+	39, // 26: system.System.MenuList:input_type -> system.MenuListReq
+	41, // 27: system.System.MenuCreate:input_type -> system.MenuCreateReq
+	43, // 28: system.System.MenuUpdate:input_type -> system.MenuUpdateReq
+	45, // 29: system.System.MenuDelete:input_type -> system.MenuDeleteReq
+	47, // 30: system.System.Stats:input_type -> system.StatsReq
+	1,  // 31: system.System.Login:output_type -> system.LoginResp
+	3,  // 32: system.System.GetProfile:output_type -> system.GetProfileResp
+	5,  // 33: system.System.GetUserPerms:output_type -> system.GetUserPermsResp
+	7,  // 34: system.System.ChangePassword:output_type -> system.ChangePasswordResp
+	9,  // 35: system.System.UpdateProfile:output_type -> system.UpdateProfileResp
+	12, // 36: system.System.UserList:output_type -> system.UserListResp
+	14, // 37: system.System.UserDetail:output_type -> system.UserDetailResp
+	16, // 38: system.System.UserCreate:output_type -> system.UserCreateResp
+	18, // 39: system.System.UserUpdate:output_type -> system.UserUpdateResp
+	20, // 40: system.System.UserDelete:output_type -> system.UserDeleteResp
+	22, // 41: system.System.UserSetStatus:output_type -> system.UserSetStatusResp
+	24, // 42: system.System.UserResetPassword:output_type -> system.UserResetPasswordResp
+	27, // 43: system.System.RoleList:output_type -> system.RoleListResp
+	29, // 44: system.System.RoleDetail:output_type -> system.RoleDetailResp
+	31, // 45: system.System.RoleCreate:output_type -> system.RoleCreateResp
+	33, // 46: system.System.RoleUpdate:output_type -> system.RoleUpdateResp
+	35, // 47: system.System.RoleDelete:output_type -> system.RoleDeleteResp
+	37, // 48: system.System.RoleSetMenus:output_type -> system.RoleSetMenusResp
+	40, // 49: system.System.MenuList:output_type -> system.MenuListResp
+	42, // 50: system.System.MenuCreate:output_type -> system.MenuCreateResp
+	44, // 51: system.System.MenuUpdate:output_type -> system.MenuUpdateResp
+	46, // 52: system.System.MenuDelete:output_type -> system.MenuDeleteResp
+	48, // 53: system.System.Stats:output_type -> system.StatsResp
+	31, // [31:54] is the sub-list for method output_type
+	8,  // [8:31] is the sub-list for method input_type
 	8,  // [8:8] is the sub-list for extension type_name
 	8,  // [8:8] is the sub-list for extension extendee
 	0,  // [0:8] is the sub-list for field type_name
@@ -2903,14 +3229,14 @@ func file_system_proto_init() {
 	if File_system_proto != nil {
 		return
 	}
-	file_system_proto_msgTypes[7].OneofWrappers = []any{}
+	file_system_proto_msgTypes[11].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_system_proto_rawDesc), len(file_system_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   43,
+			NumMessages:   49,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
