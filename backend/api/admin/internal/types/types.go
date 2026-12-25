@@ -47,6 +47,22 @@ type ArticleUpdateReq struct {
 	Status  uint32 `json:"status,optional"`
 }
 
+type ChangePasswordReq struct {
+	OldPassword string `json:"oldPassword"`
+	NewPassword string `json:"newPassword"`
+}
+
+type DashboardSummaryResp struct {
+	TotalUsers    int64 `json:"totalUsers"`
+	TotalRoles    int64 `json:"totalRoles"`
+	TotalArticles int64 `json:"totalArticles"`
+	OnlineUsers   int64 `json:"onlineUsers"`
+}
+
+type HealthResp struct {
+	Status string `json:"status"` // up 表示正常
+}
+
 type LoginReq struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
@@ -119,6 +135,8 @@ type ProfileResp struct {
 	UserId       uint64   `json:"userId"`
 	Username     string   `json:"username"`
 	Nickname     string   `json:"nickname"`
+	Email        string   `json:"email"`
+	Mobile       string   `json:"mobile"`
 	Avatar       string   `json:"avatar"`
 	Roles        []string `json:"roles"`
 	Perms        []string `json:"perms"`
@@ -181,6 +199,13 @@ type RoleUpdateReq struct {
 	Status uint32 `json:"status,optional,default=1"` // 1 启用，0 禁用；不传默认启用
 	Sort   int64  `json:"sort,optional"`
 	Remark string `json:"remark,optional"`
+}
+
+type UpdateProfileReq struct {
+	Nickname string `json:"nickname"`
+	Email    string `json:"email,optional"`
+	Mobile   string `json:"mobile,optional"`
+	Avatar   string `json:"avatar,optional"`
 }
 
 type User struct {

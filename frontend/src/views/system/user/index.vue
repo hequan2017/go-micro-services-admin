@@ -19,6 +19,12 @@ import { MAX_PAGE_SIZE, STATUS, SUPER_ADMIN_ROLE } from '@/types'
 import type { Role, User, UserCreateReq, UserListReq, UserUpdateReq } from '@/types'
 import { formatDateTime } from '@/utils/format'
 import { confirmAction, confirmDelete, runAction } from '@/utils/feedback'
+import {
+  MOBILE_MESSAGE,
+  MOBILE_PATTERN,
+  PASSWORD_MESSAGE,
+  PASSWORD_PATTERN,
+} from '@/utils/validate'
 
 const userStore = useUserStore()
 
@@ -93,13 +99,6 @@ async function handleDelete(row: User) {
   if (await runAction(() => deleteUser(row.id), '删除成功')) load()
 }
 
-// 密码规则和后端 rpc/system/internal/logic/system/validate.go 保持一致：
-// 6 到 32 个可见 ASCII 字符，不能有空格。后端按字节算长度，限成 ASCII 之后两边才算得一样
-const PASSWORD_PATTERN = /^[\x21-\x7E]{6,32}$/
-const PASSWORD_MESSAGE = '密码必须是 6 到 32 位的字母、数字或符号，不能包含空格'
-// 手机号规则同样和后端一致
-const MOBILE_PATTERN = /^\+?[0-9][0-9-]{4,31}$/
-
 // ---- 新增 / 修改 ----
 
 interface UserForm {
@@ -157,9 +156,7 @@ const rules: FormRules<UserForm> = {
   nickname: [{ required: true, message: '请输入昵称', trigger: 'blur' }],
   roleIds: [{ type: 'array', required: true, min: 1, message: '请选择角色', trigger: 'change' }],
   email: [{ type: 'email', message: '邮箱格式不正确', trigger: 'blur' }],
-  mobile: [
-    { pattern: MOBILE_PATTERN, message: '手机号只能包含数字，可以以 + 开头', trigger: 'blur' },
-  ],
+  mobile: [{ pattern: MOBILE_PATTERN, message: MOBILE_MESSAGE, trigger: 'blur' }],
 }
 
 function openCreate() {

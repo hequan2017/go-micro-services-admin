@@ -17,6 +17,8 @@ type ServiceContext struct {
 	Redis *redis.Redis
 	// Session 管理登录状态，禁用用户、重置密码后用它把人踢下线
 	Session *auth.Session
+	// Throttle 按用户名统计登录失败次数，失败太多次时暂时拒绝登录
+	Throttle *auth.LoginThrottle
 	// 下面三个是 system 服务独占的数据访问对象
 	Users *model.UserModel
 	Roles *model.RoleModel
@@ -32,11 +34,12 @@ func NewServiceContext(c config.Config) *ServiceContext {
 
 	rds := redis.MustNewRedis(c.Cache)
 	return &ServiceContext{
-		Config:  c,
-		Redis:   rds,
-		Session: auth.NewSession(rds),
-		Users:   model.NewUserModel(db),
-		Roles:   model.NewRoleModel(db),
-		Menus:   model.NewMenuModel(db),
+		Config:   c,
+		Redis:    rds,
+		Session:  auth.NewSession(rds),
+		Throttle: auth.NewLoginThrottle(rds),
+		Users:    model.NewUserModel(db),
+		Roles:    model.NewRoleModel(db),
+		Menus:    model.NewMenuModel(db),
 	}
 }

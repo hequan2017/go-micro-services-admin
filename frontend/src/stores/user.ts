@@ -31,6 +31,11 @@ export const useUserStore = defineStore('user', () => {
     profile.value = await authApi.getProfile()
   }
 
+  /** 用接口返回的用户信息替换本地状态，修改自己的资料后调用 */
+  function setProfile(data: ProfileResp) {
+    profile.value = data
+  }
+
   /** 主动登出：通知后端作废 token，再清掉本地状态 */
   async function logout() {
     try {
@@ -50,5 +55,16 @@ export const useUserStore = defineStore('user', () => {
     removeToken()
   }
 
-  return { token, profile, loaded, menus, hasPerm, login, fetchProfile, logout, reset }
+  return {
+    token,
+    profile,
+    loaded,
+    menus,
+    hasPerm,
+    login,
+    fetchProfile,
+    setProfile,
+    logout,
+    reset,
+  }
 })

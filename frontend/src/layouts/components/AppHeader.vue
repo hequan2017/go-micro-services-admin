@@ -16,11 +16,18 @@ const userStore = useUserStore()
 const breadcrumbs = computed(() => route.matched.filter((item) => item.meta.title))
 
 const displayName = computed(() => userStore.profile?.nickname || userStore.profile?.username || '')
-// 头像先用昵称的首字代替，模板里没有做头像上传
+// 没有设置头像时用昵称的首字代替
 const avatarText = computed(() => displayName.value.charAt(0).toUpperCase())
 
-async function handleCommand(command: string) {
-  if (command !== 'logout') return
+function handleCommand(command: string) {
+  if (command === 'profile') {
+    router.push('/profile')
+    return
+  }
+  if (command === 'logout') void logout()
+}
+
+async function logout() {
   try {
     await ElMessageBox.confirm('确定要退出登录吗？', '提示', {
       type: 'warning',
@@ -62,7 +69,9 @@ async function handleCommand(command: string) {
     />
     <el-dropdown trigger="click" @command="handleCommand">
       <span class="header-user">
-        <el-avatar :size="30" class="header-avatar">{{ avatarText }}</el-avatar>
+        <el-avatar :size="30" class="header-avatar" :src="userStore.profile?.avatar">
+          {{ avatarText }}
+        </el-avatar>
         <span class="header-user-name">{{ displayName }}</span>
         <el-icon class="header-user-arrow"><ArrowDown /></el-icon>
       </span>
@@ -71,6 +80,7 @@ async function handleCommand(command: string) {
           <el-dropdown-item disabled>
             <span class="header-user-roles">{{ userStore.profile?.roles.join(' / ') }}</span>
           </el-dropdown-item>
+          <el-dropdown-item command="profile">个人中心</el-dropdown-item>
           <el-dropdown-item divided command="logout">退出登录</el-dropdown-item>
         </el-dropdown-menu>
       </template>

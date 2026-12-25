@@ -1,7 +1,7 @@
 # go-micro-services-admin
 
 基于 **Vue 3 + Element Plus + go-zero** 的微服务后台模板：一个 REST 入口、两个 gRPC 服务，用 Nacos 做注册与发现，
-自带登录、RBAC（用户 / 角色 / 菜单）、按钮级权限和一个可以照着复制的示例业务服务。
+自带登录、RBAC（用户 / 角色 / 菜单）、按钮级权限、个人中心、首页统计、健康检查，和一个可以照着复制的示例业务服务。
 
 克隆下来改几行配置就能跑：建库、建表、种子数据都在服务启动时自动完成。
 
@@ -23,7 +23,7 @@ flowchart TB
     end
 
     subgraph infra[基础设施]
-        REDIS[(Redis :6379<br/>会话 · 权限缓存)]
+        REDIS[(Redis :6379<br/>会话 · 权限缓存 · 登录保护)]
         NACOS[(Nacos :8848 / :9848<br/>注册与发现)]
         MYSQL[(MySQL :3306<br/>admin_system<br/>admin_example)]
     end
@@ -194,16 +194,27 @@ pnpm dev
 bash scripts/smoke.sh
 ```
 
-对着 admin-api 把登录、权限、增删改查、错误码、登出失效走一遍，64 项全部通过说明后端是好的。可以用 `BASE`、`ADMIN_USER`、`ADMIN_PASS` 覆盖默认值。
+对着 admin-api 把健康检查、登录保护、权限、增删改查、个人中心、错误码、登出失效走一遍，91 项全部通过说明后端是好的。可以用 `BASE`、`ADMIN_USER`、`ADMIN_PASS` 覆盖默认值。
 
-### 5. 运行测试
+### 5. 健康检查
+
+两个探针不需要登录，也不带 `/api/v1` 前缀，可以直接配给容器编排或负载均衡：
+
+| 路径 | 含义 | 什么时候不是 200 |
+| --- | --- | --- |
+| `GET /healthz` | 存活探针：进程还在，能处理请求 | 基本不会 |
+| `GET /readyz` | 就绪探针：Redis 能连上，到所有 RPC 服务的连接都已就绪 | 依赖没准备好时返回 503，恢复后自动变回 200 |
+
+存活探针故意不检查依赖：依赖出问题时进程本身是健康的，重启解决不了。拿它当存活探针的话，依赖一抖动实例就会被反复重启。
+
+### 6. 运行测试
 
 ```bash
 cd backend
 go build ./... && go vet ./... && go test ./...
 ```
 
-单元测试不需要任何外部服务。数据层的测试（种子数据、超级管理员保护、状态字段）需要真实的 MySQL，默认跳过。要跑的话把 `GOMS_TEST_DSN` 指向一个可以随便写的库：库名必须以 `goms_test_` 开头（测试会清空里面的表），库不存在会自动创建。
+单元测试不需要任何外部服务。数据层的测试（种子数据、超级管理员保护、状态字段、统计与个人资料）需要真实的 MySQL，默认跳过。要跑的话把 `GOMS_TEST_DSN` 指向一个可以随便写的库：库名必须以 `goms_test_` 开头（测试会清空里面的表），库不存在会自动创建。
 
 ```bash
 GOMS_TEST_DSN='root:pass@tcp(127.0.0.1:3306)/goms_test_system'  go test ./rpc/system/internal/model/...
@@ -247,6 +258,26 @@ if err := l.svcCtx.Checker.Assert(l.ctx, perm.UserCreate); err != nil {
 
 权限数据在 Redis 里缓存 10 分钟。用户的角色变化时清掉这个用户的缓存；角色或菜单变化时让全部缓存失效，都是立即生效。
 
+## 登录保护
+
+同一个用户名 **15 分钟内密码错了 5 次**就会被锁到这 15 分钟结束，期间密码正确也拒绝登录（业务码 `42900`）。目的是拖慢暴力猜密码，规则在 `backend/common/auth/login_throttle.go` 里：
+
+- 从第一次失败开始计时，锁定之后不再累加。别人盯着一个账号刷，真正的使用者等窗口过去总能登进来。
+- 不存在的用户名同样计数，否则从"有没有被锁定"就能看出哪些用户名是存在的。
+- 用户名不区分大小写，换个写法不能绕过。
+- 登录成功后清零。
+
+要立即解锁，删掉 Redis 里的 `goms:auth:loginfail:<用户名>`（小写）。
+
+## 个人中心与首页
+
+右上角的用户菜单里有"个人中心"，所有登录用户都能进，不需要任何权限码：
+
+- **修改自己的资料**：昵称、邮箱、手机、头像（`PUT /api/v1/auth/profile`）。用户名、角色、状态只能由管理员在用户管理里改。
+- **修改自己的密码**（`PUT /api/v1/auth/password`）：需要提供旧密码。改完之后这个用户的全部登录都会作废，包括当前这一个，所以要重新登录。
+
+首页的四个数字（用户、角色、文章、在线用户）来自 `GET /api/v1/dashboard/summary`：admin-api 并行向 system.rpc、example.rpc 和 Redis 取数后汇总。"在线用户"指会话还没过期的用户，没点退出就关掉页面的人，要等到 token 过期后才不再计入。
+
 ## 新增一个微服务
 
 以一个订单服务为例。
@@ -268,7 +299,7 @@ if err := l.svcCtx.Checker.Assert(l.ctx, perm.UserCreate); err != nil {
 
 3. **写业务逻辑**，都在 `internal/logic/order/` 里。返回错误时用 `errorx.New(错误码, "提示")`，API 层能原样拿到业务码。
 
-4. **让 admin-api 能调用它**：在 `api/admin/internal/config/config.go` 里加 `OrderRpc zrpc.RpcClientConf`，yaml 里加上超时配置；在 `internal/svc/service_context.go` 里照着 `system.rpc` 的写法创建客户端（`c.Nacos.Target("order.rpc")`、`interceptor.UnaryClient()`、加进 `waitRpcReady`）。
+4. **让 admin-api 能调用它**：在 `api/admin/internal/config/config.go` 里加 `OrderRpc zrpc.RpcClientConf`，yaml 里加上超时配置；在 `internal/svc/service_context.go` 里照着 `system.rpc` 的写法创建客户端（`c.Nacos.Target("order.rpc")`、`interceptor.UnaryClient()`），把连接加进 `conns`、服务名加进 `rpcNames`，启动时的等待和 `/readyz` 就绪检查都会用到。
 
 5. **在 `admin.api` 里加接口**，然后重新生成：
 
@@ -313,6 +344,9 @@ NO_PROXY=localhost,127.0.0.1,192.168.0.0/16 go run ./api/admin -f api/admin/etc/
 
 **刚启动的几秒内接口返回 503 / 504。**
 admin-api 启动时会先等 RPC 连接就绪（最多 10 秒）再开始对外服务。某个 RPC 服务没有启动时，调用它的接口会返回"依赖的服务暂不可用"，服务起来之后自动恢复。
+
+**登录时提示"登录失败次数过多，请 15 分钟后再试"。**
+这个用户名在 15 分钟内密码错了 5 次，被暂时锁定了。等窗口过去会自动解锁，急着用的话见上面[登录保护](#登录保护)里的办法。
 
 **刷新页面后被送回登录页。**
 token 已经失效，或者登录已过期。如果页面提示"获取用户信息失败"，是后端依赖暂时不可用，稍后重新登录即可。

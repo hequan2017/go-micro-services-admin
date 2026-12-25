@@ -7,7 +7,9 @@ import (
 	"net/http"
 
 	auth "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/auth"
+	dashboard "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/dashboard"
 	example "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/example"
+	health "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/health"
 	menu "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/menu"
 	role "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/role"
 	user "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/user"
@@ -40,10 +42,37 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Handler: auth.LogoutHandler(serverCtx),
 				},
 				{
+					// 修改自己的密码
+					Method:  http.MethodPut,
+					Path:    "/auth/password",
+					Handler: auth.ChangePasswordHandler(serverCtx),
+				},
+				{
 					// 当前用户信息
 					Method:  http.MethodGet,
 					Path:    "/auth/profile",
 					Handler: auth.ProfileHandler(serverCtx),
+				},
+				{
+					// 修改自己的资料
+					Method:  http.MethodPut,
+					Path:    "/auth/profile",
+					Handler: auth.UpdateProfileHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth},
+			[]rest.Route{
+				{
+					// 首页统计
+					Method:  http.MethodGet,
+					Path:    "/dashboard/summary",
+					Handler: dashboard.SummaryHandler(serverCtx),
 				},
 			}...,
 		),
@@ -87,6 +116,23 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 			}...,
 		),
 		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		[]rest.Route{
+			{
+				// 存活探针：进程还在就返回 200
+				Method:  http.MethodGet,
+				Path:    "/healthz",
+				Handler: health.HealthzHandler(serverCtx),
+			},
+			{
+				// 就绪探针：Redis 和各个 RPC 服务都连得上才返回 200，否则 503
+				Method:  http.MethodGet,
+				Path:    "/readyz",
+				Handler: health.ReadyzHandler(serverCtx),
+			},
+		},
 	)
 
 	server.AddRoutes(

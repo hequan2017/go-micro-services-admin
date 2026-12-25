@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # go-micro-services-admin 后端冒烟测试
 #
-# 对着运行中的 admin-api 把主要流程走一遍：登录、RBAC 权限、增删改查、错误码、登出失效。
+# 对着运行中的 admin-api 把主要流程走一遍：健康检查、登录保护、RBAC 权限、增删改查、个人中心、错误码、登出失效。
 # 依赖 bash 和 curl；请在三个服务都启动之后执行，默认账号 admin / 123456。
 #
 #   bash scripts/smoke.sh                      # 测试 http://127.0.0.1:8888
 #   BASE=http://127.0.0.1:8888/api/v1 bash scripts/smoke.sh
 #
 # 会新建一个角色和一个用户做权限测试，结束时清理掉。
+#
+# 请求体里的中文写成 JSON 的 \uXXXX 转义，原话写在旁边的注释里。原因是 Windows 上的 curl.exe
+# 是原生程序，命令行参数里的中文会被按系统代码页转换，发出去的就不是 UTF-8 了，存进库的是乱码
+# （Linux、macOS 上没有这个问题）。断言时期望的内容由 grep 逐字节比较，可以照常写中文。
 
 set -u
 
@@ -74,12 +78,42 @@ login() {
 
 echo "== 目标：$BASE"
 
+# 健康检查不带 /api/v1 前缀
+ROOT=${BASE%/api/v1}
+
+echo "-- 健康检查"
+# 两个探针都不需要登录。就绪探针要等 Redis 和两个 RPC 服务都连上才返回 200
+expect_contains "存活探针" '"status":"up"' "$ROOT/healthz"
+expect_contains "就绪探针" '"status":"up"' "$ROOT/readyz"
+
 echo "-- 认证"
 call "未登录访问用户列表"           401 40100 "$BASE/users"
 call "伪造 token 访问"              401 40100 "$BASE/users" -H 'Authorization: Bearer not-a-token'
+call "未登录访问首页统计"           401 40100 "$BASE/dashboard/summary"
 call "密码错误登录"                 400 40001 -X POST "$BASE/auth/login" -H "$JSON" -d "{\"username\":\"$ADMIN_USER\",\"password\":\"wrong-pass\"}"
-call "不存在的用户登录"             400 40001 -X POST "$BASE/auth/login" -H "$JSON" -d '{"username":"no-such-user","password":"whatever"}'
+# 不存在的用户名每次换一个：它的失败次数同样会被计入，连续跑几次就会被锁定
+MISSING_USER="smoke_missing_$(date +%s)"
+call "不存在的用户登录"             400 40001 -X POST "$BASE/auth/login" -H "$JSON" \
+  -d "{\"username\":\"$MISSING_USER\",\"password\":\"whatever\"}"
 call "登录缺少用户名"               400 40000 -X POST "$BASE/auth/login" -H "$JSON" -d '{"password":"123456"}'
+call "用户名格式不合法"             400 40001 -X POST "$BASE/auth/login" -H "$JSON" -d '{"username":"bad name!","password":"123456"}'
+
+# 登录保护：同一个用户名连续失败 5 次后被锁定 15 分钟。
+# 用一个每次运行都不一样的用户名，免得把 admin 锁住，也不受上一次运行的影响
+LOCK_USER="smoke_lock_$(date +%s)"
+for i in 1 2 3 4; do
+  call "登录失败第 $i 次，还没有锁定" 400 40001 -X POST "$BASE/auth/login" -H "$JSON" \
+    -d "{\"username\":\"$LOCK_USER\",\"password\":\"wrong-pass\"}"
+done
+call "第 5 次失败的这一次仍是密码错误" 400 40001 -X POST "$BASE/auth/login" -H "$JSON" \
+  -d "{\"username\":\"$LOCK_USER\",\"password\":\"wrong-pass\"}"
+call "失败 5 次后被锁定"             429 42900 -X POST "$BASE/auth/login" -H "$JSON" \
+  -d "{\"username\":\"$LOCK_USER\",\"password\":\"wrong-pass\"}"
+# 用户名不区分大小写，换个写法不能绕过锁定
+call "锁定期间换个大小写也被锁定"    429 42900 -X POST "$BASE/auth/login" -H "$JSON" \
+  -d "{\"username\":\"${LOCK_USER^^}\",\"password\":\"wrong-pass\"}"
+call "锁定不影响别的用户名"          400 40001 -X POST "$BASE/auth/login" -H "$JSON" \
+  -d "{\"username\":\"${MISSING_USER}_b\",\"password\":\"whatever\"}"
 
 TOKEN=$(login "$ADMIN_USER" "$ADMIN_PASS")
 if [ -z "$TOKEN" ]; then
@@ -115,6 +149,7 @@ done
 call "登录后取当前用户信息"         200 0 "$BASE/auth/profile" -H "$ADMIN"
 
 echo "-- 超级管理员：各模块增删改查"
+call "首页统计(经两个 RPC + Redis)"  200 0 "$BASE/dashboard/summary" -H "$ADMIN"
 call "用户列表(分页 + 筛选)"        200 0 "$BASE/users?page=1&pageSize=2&keyword=admin" -H "$ADMIN"
 call "用户列表(状态筛选)"           200 0 "$BASE/users?status=1" -H "$ADMIN"
 call "用户详情"                     200 0 "$BASE/users/1" -H "$ADMIN"
@@ -123,7 +158,7 @@ call "路径参数类型错误"             400 40000 "$BASE/users/abc" -H "$ADM
 call "角色列表"                     200 0 "$BASE/roles" -H "$ADMIN"
 call "菜单树"                       200 0 "$BASE/menus" -H "$ADMIN"
 call "文章列表(经 example.rpc)"      200 0 "$BASE/articles?page=1&pageSize=2" -H "$ADMIN"
-call "新增角色"                     200 0 -X POST "$BASE/roles" -H "$ADMIN" -H "$JSON" -d '{"name":"冒烟测试角色","code":"smoke_tester","status":1,"sort":99}'
+call "新增角色"                     200 0 -X POST "$BASE/roles" -H "$ADMIN" -H "$JSON" -d '{"name":"\u5192\u70df\u6d4b\u8bd5\u89d2\u8272","code":"smoke_tester","status":1,"sort":99}'   # 冒烟测试角色
 call "角色编码重复"                 400 40003 -X POST "$BASE/roles" -H "$ADMIN" -H "$JSON" -d '{"name":"重复角色","code":"smoke_tester"}'
 call "角色编码不合法"               400 40000 -X POST "$BASE/roles" -H "$ADMIN" -H "$JSON" -d '{"name":"非法编码","code":"Bad Code"}'
 call "菜单下有子节点不能删除"       400 40004 -X DELETE "$BASE/menus/2" -H "$ADMIN"
@@ -158,7 +193,7 @@ call "新增用户(没有选角色)"         400 40000 -X POST "$BASE/users" -H 
 call "新增用户(邮箱格式不对)"       400 40000 -X POST "$BASE/users" -H "$ADMIN" -H "$JSON" -d '{"username":"smoke_user","password":"123456","nickname":"x","roleIds":[2],"email":"not-an-email"}'
 call "新增用户(备注太长)"           400 40000 -X POST "$BASE/users" -H "$ADMIN" -H "$JSON" -d "{\"username\":\"smoke_user\",\"password\":\"123456\",\"nickname\":\"x\",\"roleIds\":[2],\"remark\":\"$(printf 'x%.0s' $(seq 1 300))\"}"
 call "新增用户(角色不存在)"         400 40000 -X POST "$BASE/users" -H "$ADMIN" -H "$JSON" -d '{"username":"smoke_user","password":"123456","nickname":"x","roleIds":[999999]}'
-call "新增用户并绑定角色"           200 0 -X POST "$BASE/users" -H "$ADMIN" -H "$JSON" -d "{\"username\":\"smoke_user\",\"password\":\"123456\",\"nickname\":\"冒烟测试用户\",\"roleIds\":[$ROLE_ID]}"
+call "新增用户并绑定角色"           200 0 -X POST "$BASE/users" -H "$ADMIN" -H "$JSON" -d "{\"username\":\"smoke_user\",\"password\":\"123456\",\"nickname\":\"\u5192\u70df\u6d4b\u8bd5\u7528\u6237\",\"roleIds\":[$ROLE_ID]}"   # 冒烟测试用户
 call "用户名重复"                   400 40003 -X POST "$BASE/users" -H "$ADMIN" -H "$JSON" -d '{"username":"smoke_user","password":"123456","nickname":"x","roleIds":[2]}'
 
 USER_ID=$(find_user_id)
@@ -166,11 +201,11 @@ if [ -z "$USER_ID" ]; then
   echo "新建的用户没有查到，后面的用例无法继续"
   exit 1
 fi
-call "修改用户"                     200 0 -X PUT "$BASE/users/$USER_ID" -H "$ADMIN" -H "$JSON" -d "{\"nickname\":\"冒烟测试用户-改\",\"email\":\"smoke@example.com\",\"roleIds\":[$ROLE_ID]}"
+call "修改用户"                     200 0 -X PUT "$BASE/users/$USER_ID" -H "$ADMIN" -H "$JSON" -d "{\"nickname\":\"\u5192\u70df\u6d4b\u8bd5\u7528\u6237-\u6539\",\"email\":\"smoke@example.com\",\"roleIds\":[$ROLE_ID]}"   # 冒烟测试用户-改
 
 # 新增时选"禁用"，存下来就得是禁用。新建时 ID 是自增的，这里从返回里取
 OFF_USER_ID=$(curl -s -m 10 -X POST "$BASE/users" -H "$ADMIN" -H "$JSON" \
-  -d '{"username":"smoke_off","password":"Smoke@2026","nickname":"禁用的用户","status":0,"roleIds":[2]}' |
+  -d '{"username":"smoke_off","password":"Smoke@2026","nickname":"\u7981\u7528\u7684\u7528\u6237","status":0,"roleIds":[2]}' |   # 禁用的用户
   sed -nE 's/.*"id":([0-9]+).*/\1/p' | head -1)
 if [ -n "$OFF_USER_ID" ]; then
   expect_contains "新增的禁用用户存的是禁用" '"status":0' "$BASE/users/$OFF_USER_ID" -H "$ADMIN"
@@ -191,11 +226,37 @@ call "普通用户访问无权限的角色列表"  403 40300 "$BASE/roles" -H "$
 call "普通用户不能新增用户"         403 40300 -X POST "$BASE/users" -H "$USER" -H "$JSON" -d '{"username":"should_fail","password":"123456","nickname":"x"}'
 call "普通用户不能重置别人密码"      403 40300 -X PUT "$BASE/users/1/password" -H "$USER" -H "$JSON" -d '{"password":"Hacked@2026"}'
 
+echo "-- 个人中心（改自己的资料和密码，不需要任何权限码）"
+call "普通用户取首页统计"           200 0 "$BASE/dashboard/summary" -H "$USER"
+call "修改自己的资料"               200 0 -X PUT "$BASE/auth/profile" -H "$USER" -H "$JSON" \
+  -d '{"nickname":"\u5192\u70df\u7528\u6237-\u81ea\u5df1\u6539\u7684","email":"self@example.com","mobile":"13800000000"}'   # 冒烟用户-自己改的
+expect_contains "改完后昵称生效"     '"nickname":"冒烟用户-自己改的"' "$BASE/auth/profile" -H "$USER"
+expect_contains "邮箱和手机一并保存" '"email":"self@example.com"' "$BASE/auth/profile" -H "$USER"
+call "昵称不能为空"                 400 40000 -X PUT "$BASE/auth/profile" -H "$USER" -H "$JSON" -d '{"nickname":""}'
+call "邮箱格式不对"                 400 40000 -X PUT "$BASE/auth/profile" -H "$USER" -H "$JSON" -d '{"nickname":"x","email":"not-an-email"}'
+call "手机号不合法"                 400 40000 -X PUT "$BASE/auth/profile" -H "$USER" -H "$JSON" -d '{"nickname":"x","mobile":"abc"}'
+call "改密码时旧密码不对"           400 40000 -X PUT "$BASE/auth/password" -H "$USER" -H "$JSON" \
+  -d '{"oldPassword":"wrong-pass","newPassword":"Smoke@2027"}'
+call "改密码时新密码不合法"         400 40000 -X PUT "$BASE/auth/password" -H "$USER" -H "$JSON" \
+  -d '{"oldPassword":"Smoke@2026","newPassword":"123"}'
+call "新密码不能和旧密码相同"       400 40000 -X PUT "$BASE/auth/password" -H "$USER" -H "$JSON" \
+  -d '{"oldPassword":"Smoke@2026","newPassword":"Smoke@2026"}'
+call "修改自己的密码"               200 0 -X PUT "$BASE/auth/password" -H "$USER" -H "$JSON" \
+  -d '{"oldPassword":"Smoke@2026","newPassword":"Smoke@2027"}'
+# 改密之后这个用户的全部登录都作废，包括刚才发请求用的这一个
+call "改密后旧 token 失效"          401 40100 "$BASE/auth/profile" -H "$USER"
+call "旧密码不能再登录"             400 40001 -X POST "$BASE/auth/login" -H "$JSON" \
+  -d '{"username":"smoke_user","password":"Smoke@2026"}'
+call "用新密码登录"                 200 0 -X POST "$BASE/auth/login" -H "$JSON" \
+  -d '{"username":"smoke_user","password":"Smoke@2027"}'
+USER_TOKEN=$(login smoke_user 'Smoke@2027')
+USER="Authorization: Bearer $USER_TOKEN"
+
 echo "-- 超级管理员这条线：有用户管理权限也不能越过"
 # 菜单 ID：1 首页、2 系统管理、3 用户管理，4 新增、5 编辑、7 启停、8 重置密码（见 seed.go）。
 # 给这个角色放开用户管理的增改、启停、重置密码，它成了"能管普通用户"的角色
 call "给测试角色放开用户管理权限"   200 0 -X PUT "$BASE/roles/$ROLE_ID/menus" -H "$ADMIN" -H "$JSON" -d '{"menuIds":[1,2,3,4,5,7,8]}'
-call "普通用户可以修改普通用户"     200 0 -X PUT "$BASE/users/$USER_ID" -H "$USER" -H "$JSON" -d "{\"nickname\":\"冒烟测试用户-自改\",\"roleIds\":[$ROLE_ID]}"
+call "普通用户可以修改普通用户"     200 0 -X PUT "$BASE/users/$USER_ID" -H "$USER" -H "$JSON" -d "{\"nickname\":\"\u5192\u70df\u6d4b\u8bd5\u7528\u6237-\u81ea\u6539\",\"roleIds\":[$ROLE_ID]}"   # 冒烟测试用户-自改
 call "普通用户不能重置超级管理员的密码" 403 40300 -X PUT "$BASE/users/1/password" -H "$USER" -H "$JSON" -d '{"password":"Hacked@2026"}'
 call "普通用户不能把自己提成超级管理员" 403 40300 -X PUT "$BASE/users/$USER_ID" -H "$USER" -H "$JSON" -d "{\"nickname\":\"x\",\"roleIds\":[1,$ROLE_ID]}"
 call "普通用户不能新建超级管理员"   403 40300 -X POST "$BASE/users" -H "$USER" -H "$JSON" -d '{"username":"evil_admin","password":"Evil@2026","nickname":"x","roleIds":[1]}'
@@ -210,9 +271,10 @@ call "用原来的密码还能登录"         200 0 -X POST "$BASE/auth/login" -
 echo "-- 会话管理"
 call "禁用用户"                     200 0 -X PUT "$BASE/users/$USER_ID/status" -H "$ADMIN" -H "$JSON" -d '{"status":0}'
 call "被禁用的用户 token 立即失效"   401 40100 "$BASE/users" -H "$USER"
-call "被禁用的用户不能登录"          400 40002 -X POST "$BASE/auth/login" -H "$JSON" -d '{"username":"smoke_user","password":"Smoke@2026"}'
+# 上面在"个人中心"里把 smoke_user 的密码改成了 Smoke@2027
+call "被禁用的用户不能登录"          400 40002 -X POST "$BASE/auth/login" -H "$JSON" -d '{"username":"smoke_user","password":"Smoke@2027"}'
 call "重新启用用户"                 200 0 -X PUT "$BASE/users/$USER_ID/status" -H "$ADMIN" -H "$JSON" -d '{"status":1}'
-USER_TOKEN=$(login smoke_user 'Smoke@2026')
+USER_TOKEN=$(login smoke_user 'Smoke@2027')
 USER="Authorization: Bearer $USER_TOKEN"
 call "登出"                         200 0 -X POST "$BASE/auth/logout" -H "$USER"
 call "登出后 token 失效"            401 40100 "$BASE/users" -H "$USER"

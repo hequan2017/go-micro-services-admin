@@ -30,9 +30,13 @@ type ServiceContext struct {
 	Checker *auth.Authorizer
 	// Session 管理登录状态，登录成功后调用 Session.Login
 	Session *auth.Session
+	// Redis 是会话和权限缓存用的连接，就绪检查时 ping 它
+	Redis *redis.Redis
 	// 两个 RPC 服务的客户端
 	System  system.System
 	Example example.Example
+	// Conns 是到两个 RPC 服务的底层连接，就绪检查（/readyz）时看它们的连接状态
+	Conns map[string]*grpc.ClientConn
 }
 
 // NewServiceContext 初始化依赖。
@@ -59,7 +63,8 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		zrpc.WithUnaryClientInterceptor(interceptor.UnaryClient()))
 	exampleConn := zrpc.MustNewClient(c.ExampleRpc,
 		zrpc.WithUnaryClientInterceptor(interceptor.UnaryClient()))
-	waitRpcReady(map[string]*grpc.ClientConn{"system.rpc": systemConn.Conn(), "example.rpc": exampleConn.Conn()})
+	conns := map[string]*grpc.ClientConn{"system.rpc": systemConn.Conn(), "example.rpc": exampleConn.Conn()}
+	waitRpcReady(conns)
 
 	systemRpc := system.NewSystem(systemConn)
 	exampleRpc := example.NewExample(exampleConn)
@@ -69,9 +74,40 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		Auth:    middleware.NewAuth(c.Auth, session).Handle,
 		Checker: auth.NewAuthorizer(auth.NewPermCache(rds, permProvider{systemRpc})),
 		Session: session,
+		Redis:   rds,
 		System:  systemRpc,
 		Example: exampleRpc,
+		Conns:   conns,
 	}
+}
+
+// rpcNames 是依赖的 RPC 服务的名字，和注册中心里的服务名一致。
+// 就绪检查按这个顺序进行，报出来的顺序是固定的。
+var rpcNames = []string{"system.rpc", "example.rpc"}
+
+// readyTimeout 是就绪检查总共最多等待的时间，探针要很快返回
+const readyTimeout = 2 * time.Second
+
+// Ready 检查对外服务所依赖的东西：Redis 能 ping 通，到各个 RPC 服务的连接处于就绪状态。
+// 返回没准备好的依赖的名字，全部正常时返回空。
+func (svc *ServiceContext) Ready(ctx context.Context) []string {
+	ctx, cancel := context.WithTimeout(ctx, readyTimeout)
+	defer cancel()
+
+	var problems []string
+	if !svc.Redis.PingCtx(ctx) {
+		problems = append(problems, "redis")
+	}
+	for _, name := range rpcNames {
+		conn := svc.Conns[name]
+		// 连接闲置一段时间后会回到 Idle，这不代表对端不可用：主动发起一次连接，再等结果
+		conn.Connect()
+		waitReady(ctx, conn)
+		if conn.GetState() != connectivity.Ready {
+			problems = append(problems, name)
+		}
+	}
+	return problems
 }
 
 // rpcReadyTimeout 是启动时等 RPC 连接就绪的最长时间

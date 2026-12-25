@@ -30,11 +30,25 @@ type (
 		UserId       uint64   `json:"userId"`
 		Username     string   `json:"username"`
 		Nickname     string   `json:"nickname"`
+		Email        string   `json:"email"`
+		Mobile       string   `json:"mobile"`
 		Avatar       string   `json:"avatar"`
 		Roles        []string `json:"roles"`
 		Perms        []string `json:"perms"`
 		IsSuperAdmin bool     `json:"isSuperAdmin"`
 		Menus        []Menu   `json:"menus"`
+	}
+	// 修改自己的密码，需要提供旧密码
+	ChangePasswordReq {
+		OldPassword string `json:"oldPassword"`
+		NewPassword string `json:"newPassword"`
+	}
+	// 修改自己的资料：昵称、邮箱、手机、头像。角色和状态只能由管理员改
+	UpdateProfileReq {
+		Nickname string `json:"nickname"`
+		Email    string `json:"email,optional"`
+		Mobile   string `json:"mobile,optional"`
+		Avatar   string `json:"avatar,optional"`
 	}
 )
 
@@ -245,6 +259,25 @@ type (
 	}
 )
 
+// ==================== 首页 ====================
+type (
+	// 首页展示的统计数字
+	DashboardSummaryResp {
+		TotalUsers    int64 `json:"totalUsers"`
+		TotalRoles    int64 `json:"totalRoles"`
+		TotalArticles int64 `json:"totalArticles"`
+		// 在线用户数：会话还没过期的用户
+		OnlineUsers int64 `json:"onlineUsers"`
+	}
+)
+
+// ==================== 健康检查 ====================
+type (
+	HealthResp {
+		Status string `json:"status"` // up 表示正常
+	}
+)
+
 // ==================== 路由 ====================
 // 登录不需要 token
 @server (
@@ -271,6 +304,39 @@ service admin-api {
 	@doc "当前用户信息"
 	@handler profile
 	get /auth/profile returns (ProfileResp)
+
+	@doc "修改自己的密码"
+	@handler changePassword
+	put /auth/password (ChangePasswordReq)
+
+	@doc "修改自己的资料"
+	@handler updateProfile
+	put /auth/profile (UpdateProfileReq) returns (ProfileResp)
+}
+
+@server (
+	prefix:     /api/v1
+	group:      dashboard
+	middleware: Auth
+)
+service admin-api {
+	@doc "首页统计"
+	@handler summary
+	get /dashboard/summary returns (DashboardSummaryResp)
+}
+
+// 健康检查不需要登录，也不带 /api/v1 前缀：容器探针和负载均衡直接访问
+@server (
+	group: health
+)
+service admin-api {
+	@doc "存活探针：进程还在就返回 200"
+	@handler healthz
+	get /healthz returns (HealthResp)
+
+	@doc "就绪探针：Redis 和各个 RPC 服务都连得上才返回 200，否则 503"
+	@handler readyz
+	get /readyz returns (HealthResp)
 }
 
 @server (

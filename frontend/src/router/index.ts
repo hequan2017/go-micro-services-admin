@@ -35,7 +35,15 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/layouts/AdminLayout.vue'),
     // 子路由由后端返回的菜单树生成，见 addDynamicRoutes。
     // 这里不写 redirect：跳到哪个首页要等拿到菜单之后才知道，由下面的守卫处理
-    children: [],
+    children: [
+      {
+        // 个人中心不属于任何一个菜单，所有登录用户都能进
+        path: 'profile',
+        name: 'profile',
+        component: () => import('@/views/profile/index.vue'),
+        meta: { title: '个人中心' },
+      },
+    ],
   },
   {
     path: '/:pathMatch(.*)*',

@@ -6,6 +6,7 @@
 //	goms:auth:perms:<version>:<userVersion>:<userId>  权限缓存
 //	goms:auth:perms:version                       全量版本号，自增即全量失效
 //	goms:auth:perms:version:<userId>              单个用户的版本号，改写即让这个用户的缓存失效
+//	goms:auth:loginfail:<username>                登录失败次数，小写的用户名
 package auth
 
 import (
@@ -33,8 +34,14 @@ func NewSession(rds *redis.Redis) *Session {
 	return &Session{rds: rds}
 }
 
+// tokensPrefix 是会话键的前缀，一个用户一个键
+const tokensPrefix = "goms:auth:tokens:"
+
+// countOnlineScanCount 是统计在线用户时每次 SCAN 的批量大小
+const countOnlineScanCount = 100
+
 func tokensKey(userID uint64) string {
-	return "goms:auth:tokens:" + strconv.FormatUint(userID, 10)
+	return tokensPrefix + strconv.FormatUint(userID, 10)
 }
 
 // cacheErr 把 Redis 返回的错误归成"缓存服务不可用"。Redis 出问题时登录和鉴权都做不了，
@@ -78,6 +85,28 @@ func (s *Session) Exists(ctx context.Context, userID uint64, token string) (bool
 func (s *Session) KickOut(ctx context.Context, userID uint64) error {
 	_, err := s.rds.DelCtx(ctx, tokensKey(userID))
 	return cacheErr(err)
+}
+
+// CountOnline 返回在线用户数：还有没过期的会话的用户。
+// 没点登出直接关掉页面的人，会等到 token 过期后才不再计入。
+//
+// 用 SCAN 分批遍历而不是 KEYS：KEYS 会一次性列出所有键并阻塞 Redis。SCAN 可能重复返回同一个键，这里去重。
+func (s *Session) CountOnline(ctx context.Context) (int64, error) {
+	seen := make(map[string]struct{})
+	var cursor uint64
+	for {
+		keys, next, err := s.rds.ScanCtx(ctx, cursor, tokensPrefix+"*", countOnlineScanCount)
+		if err != nil {
+			return 0, cacheErr(err)
+		}
+		for _, key := range keys {
+			seen[key] = struct{}{}
+		}
+		if next == 0 {
+			return int64(len(seen)), nil
+		}
+		cursor = next
+	}
 }
 
 // PermData 是一个用户的权限数据。

@@ -49,6 +49,8 @@ export interface ProfileResp {
   userId: number
   username: string
   nickname: string
+  email: string
+  mobile: string
   avatar: string
   /** 角色名称 */
   roles: string[]
@@ -57,6 +59,31 @@ export interface ProfileResp {
   /** 超级管理员不受权限码限制 */
   isSuperAdmin: boolean
   menus: Menu[]
+}
+
+/** 修改自己的密码。成功后这个用户的全部登录都会失效，要重新登录 */
+export interface ChangePasswordReq {
+  oldPassword: string
+  newPassword: string
+}
+
+/** 修改自己的资料。角色和状态只能由管理员改，走用户管理接口 */
+export interface UpdateProfileReq {
+  nickname: string
+  email?: string
+  mobile?: string
+  avatar?: string
+}
+
+// ---------------- 首页 ----------------
+
+/** 首页的统计数字 */
+export interface DashboardSummaryResp {
+  totalUsers: number
+  totalRoles: number
+  totalArticles: number
+  /** 在线用户：会话还没过期的用户数 */
+  onlineUsers: number
 }
 
 // ---------------- 菜单 ----------------
