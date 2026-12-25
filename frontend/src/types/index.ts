@@ -277,4 +277,113 @@ export const MODULE_LABEL: Record<string, string> = {
   menu: '菜单',
   article: '文章',
   log: '操作日志',
+  dict: '字典',
+}
+
+// ---------------- 字典 ----------------
+
+/**
+ * 内置字典的编码，和后端 rpc/system/internal/model/seed.go 里的 dictSeeds 保持一致。
+ * 页面用这些编码取显示名称和样式；字典不存在时有写死的文案兜底
+ */
+export const DICT_CODE = {
+  /** 各个管理页通用的启用 / 停用 */
+  normalDisable: 'sys_normal_disable',
+  userStatus: 'sys_user_status',
+  menuType: 'sys_menu_type',
+  /** 操作日志的结果：1 成功，2 失败，和 LOG_RESULT 的取值一致 */
+  operationResult: 'sys_operation_result',
+  articleStatus: 'sys_article_status',
+} as const
+
+/** el-tag 的样式类型，和后端允许的字典项标签样式一致 */
+export type TagType = 'primary' | 'success' | 'info' | 'warning' | 'danger'
+
+/** 字典项可以选的显示样式；空字符串表示显示成普通文字 */
+export const TAG_TYPES: readonly ('' | TagType)[] = [
+  '',
+  'primary',
+  'success',
+  'info',
+  'warning',
+  'danger',
+]
+
+export const TAG_TYPE_LABEL: Record<'' | TagType, string> = {
+  '': '普通文字',
+  primary: '主要',
+  success: '成功',
+  info: '信息',
+  warning: '警告',
+  danger: '危险',
+}
+
+/** 字典类型：一组取值的集合，例如"用户状态"。页面按编码取用，编码创建后不能再改 */
+export interface DictType {
+  id: number
+  code: string
+  name: string
+  /** 1 启用，0 禁用。停用之后 useDict 取不到它 */
+  status: number
+  remark: string
+  /** 这个类型下字典项的数量 */
+  itemCount: number
+  /** 秒级时间戳 */
+  createdAt: number
+  updatedAt: number
+}
+
+export type DictTypeListReq = PageReq & {
+  /** 字典名称 / 编码模糊匹配 */
+  keyword?: string
+  /** 不传表示不限；1 只看启用，0 只看禁用 */
+  status?: number
+}
+
+export interface DictTypeCreateReq {
+  code: string
+  name: string
+  status?: number
+  remark?: string
+}
+
+/** 修改字典类型。编码不能改，所以没有 code */
+export type DictTypeUpdateReq = Omit<DictTypeCreateReq, 'code'> & { id: number }
+
+/** 字典项：某个字典类型下的一个取值 */
+export interface DictItem {
+  id: number
+  /** 所属字典类型的编码 */
+  typeCode: string
+  /** 显示的名称，例如 启用 */
+  label: string
+  /** 实际存下来的值，例如 1 */
+  value: string
+  /** 标签样式；空表示显示成普通文字 */
+  tagType: string
+  sort: number
+  /** 1 启用，0 禁用 */
+  status: number
+  remark: string
+  /** 秒级时间戳 */
+  createdAt: number
+  updatedAt: number
+}
+
+export interface DictItemCreateReq {
+  typeCode: string
+  label: string
+  value: string
+  tagType?: string
+  sort?: number
+  status?: number
+  remark?: string
+}
+
+/** 修改字典项。所属的字典不能换，所以没有 typeCode */
+export type DictItemUpdateReq = Omit<DictItemCreateReq, 'typeCode'> & { id: number }
+
+/** 取字典数据的接口返回：字典编码到字典项列表的映射。只有启用的字典和启用的字典项 */
+export interface DictDataResp {
+  data: Record<string, { list: DictItem[] }>
 }

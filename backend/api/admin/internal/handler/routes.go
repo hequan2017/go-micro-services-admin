@@ -8,6 +8,7 @@ import (
 
 	auth "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/auth"
 	dashboard "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/dashboard"
+	dict "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/dict"
 	example "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/example"
 	health "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/health"
 	log "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/log"
@@ -74,6 +75,69 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 					Method:  http.MethodGet,
 					Path:    "/dashboard/summary",
 					Handler: dashboard.SummaryHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth},
+			[]rest.Route{
+				{
+					// 按编码取字典数据
+					Method:  http.MethodGet,
+					Path:    "/dict/data",
+					Handler: dict.DictDataHandler(serverCtx),
+				},
+				{
+					// 字典项列表
+					Method:  http.MethodGet,
+					Path:    "/dict/items",
+					Handler: dict.DictItemListHandler(serverCtx),
+				},
+				{
+					// 新增字典项
+					Method:  http.MethodPost,
+					Path:    "/dict/items",
+					Handler: dict.DictItemCreateHandler(serverCtx),
+				},
+				{
+					// 修改字典项
+					Method:  http.MethodPut,
+					Path:    "/dict/items/:id",
+					Handler: dict.DictItemUpdateHandler(serverCtx),
+				},
+				{
+					// 删除字典项
+					Method:  http.MethodDelete,
+					Path:    "/dict/items/:id",
+					Handler: dict.DictItemDeleteHandler(serverCtx),
+				},
+				{
+					// 字典类型列表
+					Method:  http.MethodGet,
+					Path:    "/dict/types",
+					Handler: dict.DictTypeListHandler(serverCtx),
+				},
+				{
+					// 新增字典类型
+					Method:  http.MethodPost,
+					Path:    "/dict/types",
+					Handler: dict.DictTypeCreateHandler(serverCtx),
+				},
+				{
+					// 修改字典类型
+					Method:  http.MethodPut,
+					Path:    "/dict/types/:id",
+					Handler: dict.DictTypeUpdateHandler(serverCtx),
+				},
+				{
+					// 删除字典类型
+					Method:  http.MethodDelete,
+					Path:    "/dict/types/:id",
+					Handler: dict.DictTypeDeleteHandler(serverCtx),
 				},
 			}...,
 		),

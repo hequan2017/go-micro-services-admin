@@ -38,14 +38,15 @@ func newTestDB(t *testing.T) *gorm.DB {
 		t.Fatalf("为了防止误删数据，GOMS_TEST_DSN 里的库名必须以 goms_test_ 开头，现在是 %q", cfg.DBName)
 	}
 
-	db := database.MustConnect(database.DatabaseConf{DataSource: dsn}, &Role{}, &Menu{}, &User{}, &OperationLog{})
+	db := database.MustConnect(database.DatabaseConf{DataSource: dsn},
+		&Role{}, &Menu{}, &User{}, &OperationLog{}, &DictType{}, &DictItem{})
 	// 先用种子数据把表都建出来，再清空
 	mustSeed(t, db)
-	if err := db.Exec("DROP TABLE IF EXISTS user_roles, role_menus, users, roles, menus, operation_logs").Error; err != nil {
+	if err := db.Exec("DROP TABLE IF EXISTS user_roles, role_menus, users, roles, menus, operation_logs, dict_items, dict_types").Error; err != nil {
 		t.Fatalf("清空测试库失败: %v", err)
 	}
 	// 先迁移被引用的表（roles、menus），再迁移带关联表的 users
-	if err := db.AutoMigrate(&Role{}, &Menu{}, &User{}, &OperationLog{}); err != nil {
+	if err := db.AutoMigrate(&Role{}, &Menu{}, &User{}, &OperationLog{}, &DictType{}, &DictItem{}); err != nil {
 		t.Fatalf("重建表结构失败: %v", err)
 	}
 	// 每个测试都自己开一个连接池，用完就关，免得连接越积越多
@@ -106,14 +107,18 @@ func countEnabledSuperAdmins(t *testing.T, db *gorm.DB) int64 {
 func TestSeedRepeatable(t *testing.T) {
 	db := newTestDB(t)
 	wantMenus, wantNavigable, wantViewer := seedMenuCounts()
+	wantDictTypes, wantDictItems := seedDictCounts()
 
 	expectCounts := func(step string) {
 		t.Helper()
 		users := countRows(t, db, &User{})
 		roles := countRows(t, db, &Role{})
 		menus := countRows(t, db, &Menu{})
-		if users != 2 || roles != 2 || menus != int64(wantMenus) {
-			t.Fatalf("%s之后：用户 %d、角色 %d、菜单 %d，想要 2、2、%d", step, users, roles, menus, wantMenus)
+		dictTypes, dictItems := countRows(t, db, &DictType{}), countRows(t, db, &DictItem{})
+		if users != 2 || roles != 2 || menus != int64(wantMenus) ||
+			dictTypes != int64(wantDictTypes) || dictItems != int64(wantDictItems) {
+			t.Fatalf("%s之后：用户 %d、角色 %d、菜单 %d、字典 %d、字典项 %d，想要 2、2、%d、%d、%d",
+				step, users, roles, menus, dictTypes, dictItems, wantMenus, wantDictTypes, wantDictItems)
 		}
 	}
 
@@ -168,10 +173,79 @@ func TestSeedRepeatable(t *testing.T) {
 		return count
 	}
 	adminMenus, viewerMenus = countRoleMenus(auth.SuperAdminRole), countRoleMenus("viewer")
-	// 访客拿到的比目录和菜单的总数少一个：操作日志只给管理员
-	if adminMenus != int64(wantMenus) || viewerMenus != int64(wantViewer) || wantViewer != wantNavigable-1 {
+	// 访客拿到的比目录和菜单的总数少两个：操作日志和字典管理只给管理员
+	if adminMenus != int64(wantMenus) || viewerMenus != int64(wantViewer) || wantViewer != wantNavigable-2 {
 		t.Errorf("超级管理员绑定 %d 个菜单（想要 %d），访客绑定 %d 个（想要 %d）",
 			adminMenus, wantMenus, viewerMenus, wantViewer)
+	}
+}
+
+// 内置字典只在字典表为空时写入：已有部署升级后第一次启动会补上；
+// 在界面上删掉的字典，重启之后不会回来；字典表整个清空之后才重新写入。
+func TestSeedDicts(t *testing.T) {
+	db := newTestDB(t)
+	ctx := context.Background()
+	wantTypes, _ := seedDictCounts()
+	types := NewDictTypeModel(db)
+
+	mustSeed(t, db)
+	if got := countRows(t, db, &DictType{}); got != int64(wantTypes) {
+		t.Fatalf("初始化之后有 %d 个字典，想要 %d", got, wantTypes)
+	}
+
+	// 删掉一个字典类型（先删它的字典项），再执行种子数据，不会补回来
+	var first DictType
+	if err := db.Order("id ASC").First(&first).Error; err != nil {
+		t.Fatalf("读取字典失败: %v", err)
+	}
+	items := NewDictItemModel(db)
+	rows, err := items.List(ctx, first.Code)
+	if err != nil {
+		t.Fatalf("读取字典项失败: %v", err)
+	}
+	for _, row := range rows {
+		if err := items.Delete(ctx, row.ID); err != nil {
+			t.Fatalf("删除字典项失败: %v", err)
+		}
+	}
+	if err := types.Delete(ctx, first.ID); err != nil {
+		t.Fatalf("删除字典失败: %v", err)
+	}
+	mustSeed(t, db)
+	if got := countRows(t, db, &DictType{}); got != int64(wantTypes-1) {
+		t.Errorf("删掉一个字典再执行 Seed 之后有 %d 个字典，想要 %d：已有的字典表不应该再被改动", got, wantTypes-1)
+	}
+
+	// 字典表整个清空之后才重新写入
+	if err := db.Exec("DELETE FROM dict_items").Error; err != nil {
+		t.Fatalf("清空字典项失败: %v", err)
+	}
+	if err := db.Exec("DELETE FROM dict_types").Error; err != nil {
+		t.Fatalf("清空字典失败: %v", err)
+	}
+	mustSeed(t, db)
+	if got := countRows(t, db, &DictType{}); got != int64(wantTypes) {
+		t.Errorf("清空字典表再执行 Seed 之后有 %d 个字典，想要 %d", got, wantTypes)
+	}
+
+	// 种子数据里的键值和前端页面的约定对得上：菜单类型 1、2、3，操作结果 1 成功 2 失败
+	data, err := items.FindEnabledByCodes(ctx, []string{"sys_menu_type", "sys_operation_result", "sys_normal_disable"})
+	if err != nil {
+		t.Fatalf("读取字典数据失败: %v", err)
+	}
+	values := map[string][]string{}
+	for _, item := range data {
+		values[item.TypeCode] = append(values[item.TypeCode], item.Label+"="+item.Value)
+	}
+	want := map[string][]string{
+		"sys_menu_type":        {"目录=1", "菜单=2", "按钮=3"},
+		"sys_operation_result": {"成功=1", "失败=2"},
+		"sys_normal_disable":   {"启用=1", "禁用=0"},
+	}
+	for code, wantValues := range want {
+		if got := values[code]; !slices.Equal(got, wantValues) {
+			t.Errorf("内置字典 %s = %v，想要 %v", code, got, wantValues)
+		}
 	}
 }
 

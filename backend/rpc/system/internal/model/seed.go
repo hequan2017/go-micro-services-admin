@@ -17,9 +17,12 @@ const DefaultPassword = "123456"
 // seedLockName 是写种子数据时用的 MySQL 命名锁，多个实例同时启动时只让一个来初始化。
 const seedLockName = "goms:seed:system"
 
-// Seed 在用户表为空时写入初始数据：两个角色、菜单和按钮权限、超级管理员 admin、只有查看权限的 demo。
-// 可以每次启动都调用：表里已经有角色或菜单时直接沿用，不会重复插入，也不会改动已有的数据。
-// 之后再要加菜单，直接在界面上操作即可。
+// Seed 写入初始数据：两个角色、菜单和按钮权限、超级管理员 admin、只有查看权限的 demo，以及内置字典。
+// 可以每次启动都调用：表里已经有用户时账号、角色、菜单都原样沿用，不会重复插入，也不会改动已有的数据。
+// 之后再要加菜单或字典，直接在界面上操作即可。
+//
+// 字典是例外，它和账号分开初始化：字典表为空就写入内置字典。已有部署升级到带字典的版本时，
+// 第一次启动会自动补上，各个页面才能按字典显示名称和样式。
 func Seed(db *gorm.DB) error {
 	return database.WithNamedLock(db, seedLockName, 30*time.Second, func() error {
 		return seed(db)
@@ -27,6 +30,10 @@ func Seed(db *gorm.DB) error {
 }
 
 func seed(db *gorm.DB) error {
+	if err := db.Transaction(seedDicts); err != nil {
+		return err
+	}
+
 	var userCount int64
 	if err := db.Model(&User{}).Count(&userCount).Error; err != nil {
 		return errorx.Wrap(err)
@@ -135,10 +142,10 @@ type menuSeed struct {
 }
 
 // adminOnlyPermissions 列出只有管理员才该看到的页面：权限码以这些开头的菜单不会分给访客角色。
-// 例如操作日志，里面有所有用户的操作记录和登录 IP。
+// 例如操作日志，里面有所有用户的操作记录和登录 IP；字典管理改的是全局配置。
 //
 // 按权限码判断，而不是在下面的种子数据上打标记：菜单已经在表里时，初始化拿不到种子数据上的标记。
-var adminOnlyPermissions = []string{"system:log:"}
+var adminOnlyPermissions = []string{"system:log:", "system:dict:"}
 
 // isOpenToViewer 判断一个菜单要不要分给访客角色：目录和菜单才算，按钮不算，只有管理员才看的页面也不算。
 func isOpenToViewer(menu *Menu) bool {
@@ -190,6 +197,16 @@ var menuTree = []*menuSeed{
 					{"新增菜单", "system:menu:create"},
 					{"编辑菜单", "system:menu:update"},
 					{"删除菜单", "system:menu:delete"},
+				},
+			},
+			{
+				// 改的是全局配置，只给管理员看，见 adminOnlyPermissions
+				menu: Menu{Name: "字典管理", Path: "dict", Component: "system/dict/index", Type: MenuTypeMenu,
+					Permission: "system:dict:list", Icon: "Collection"},
+				buttons: [][2]string{
+					{"新增字典", "system:dict:create"},
+					{"编辑字典", "system:dict:update"},
+					{"删除字典", "system:dict:delete"},
 				},
 			},
 			{
@@ -254,4 +271,73 @@ func insertMenuSeed(tx *gorm.DB, seed *menuSeed, parentID uint64, sort int64, al
 		}
 	}
 	return nil
+}
+
+// dictSeed 描述一个字典类型和它下面的字典项。
+type dictSeed struct {
+	typ DictType
+	// items 是字典项：显示名称、键值、标签样式
+	items [][3]string
+}
+
+// dictSeeds 是内置的字典。前端页面按编码取用（见 frontend/src/types/index.ts 的 DICT_CODE），
+// 所以编码定下之后不要改；显示名称和标签样式可以在界面上随时调整，各个页面会跟着变。
+// 页面在字典缺失时有写死的文案兜底，所以已有部署升级上来时这些字典不存在也不会出问题。
+var dictSeeds = []dictSeed{
+	{
+		typ:   DictType{Code: "sys_normal_disable", Name: "通用启停", Remark: "各个管理页通用的启用 / 停用状态"},
+		items: [][3]string{{"启用", "1", "success"}, {"禁用", "0", "info"}},
+	},
+	{
+		typ:   DictType{Code: "sys_user_status", Name: "用户状态"},
+		items: [][3]string{{"启用", "1", "success"}, {"禁用", "0", "danger"}},
+	},
+	{
+		typ:   DictType{Code: "sys_menu_type", Name: "菜单类型"},
+		items: [][3]string{{"目录", "1", "primary"}, {"菜单", "2", "success"}, {"按钮", "3", "info"}},
+	},
+	{
+		typ:   DictType{Code: "sys_operation_result", Name: "操作结果"},
+		items: [][3]string{{"成功", "1", "success"}, {"失败", "2", "danger"}},
+	},
+	{
+		typ:   DictType{Code: "sys_article_status", Name: "文章状态"},
+		items: [][3]string{{"已发布", "1", "success"}, {"草稿", "0", "info"}},
+	},
+}
+
+// seedDicts 在字典表为空时写入内置字典，排序值取书写顺序。
+// 表里已经有字典时什么都不做：在界面上增删改过的字典不会被覆盖。
+func seedDicts(tx *gorm.DB) error {
+	var count int64
+	if err := tx.Model(&DictType{}).Count(&count).Error; err != nil {
+		return err
+	}
+	if count > 0 {
+		return nil
+	}
+	for _, seed := range dictSeeds {
+		typ := seed.typ
+		typ.Status = StatusEnabled
+		if err := tx.Create(&typ).Error; err != nil {
+			return err
+		}
+		for i, item := range seed.items {
+			row := DictItem{TypeCode: typ.Code, Label: item[0], Value: item[1], TagType: item[2],
+				Sort: int64(i + 1), Status: StatusEnabled}
+			if err := tx.Create(&row).Error; err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// seedDictCounts 数出内置字典一共有多少个类型、多少个字典项。
+func seedDictCounts() (types, items int) {
+	types = len(dictSeeds)
+	for _, seed := range dictSeeds {
+		items += len(seed.items)
+	}
+	return types, items
 }

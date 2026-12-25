@@ -59,6 +59,111 @@ type DashboardSummaryResp struct {
 	OnlineUsers   int64 `json:"onlineUsers"`
 }
 
+type DictDataReq struct {
+	Codes string `form:"codes"` // 字典编码，逗号分隔，一次最多 50 个
+}
+
+type DictDataResp struct {
+	Data map[string]DictItemList `json:"data"` // 字典编码到字典项列表的映射
+}
+
+type DictItem struct {
+	Id        uint64 `json:"id"`
+	TypeCode  string `json:"typeCode"` // 所属字典类型的编码
+	Label     string `json:"label"`    // 显示的名称，例如 启用
+	Value     string `json:"value"`    // 实际存下来的值，例如 1
+	TagType   string `json:"tagType"`  // 标签样式：primary、success、info、warning、danger；空表示普通文字
+	Sort      int64  `json:"sort"`
+	Status    uint32 `json:"status"` // 1 启用，0 禁用
+	Remark    string `json:"remark"`
+	CreatedAt int64  `json:"createdAt"` // 秒级时间戳
+	UpdatedAt int64  `json:"updatedAt"`
+}
+
+type DictItemCreateReq struct {
+	TypeCode string `json:"typeCode"`
+	Label    string `json:"label"`
+	Value    string `json:"value"`
+	TagType  string `json:"tagType,optional"`
+	Sort     int64  `json:"sort,optional"`
+	Status   uint32 `json:"status,optional,default=1"`
+	Remark   string `json:"remark,optional"`
+}
+
+type DictItemCreateResp struct {
+	Id uint64 `json:"id"`
+}
+
+type DictItemIdReq struct {
+	Id uint64 `path:"id"`
+}
+
+type DictItemList struct {
+	List []DictItem `json:"list"`
+}
+
+type DictItemListReq struct {
+	TypeCode string `form:"typeCode"` // 字典编码
+}
+
+type DictItemListResp struct {
+	List []DictItem `json:"list"`
+}
+
+type DictItemUpdateReq struct {
+	Id      uint64 `path:"id"`
+	Label   string `json:"label"`
+	Value   string `json:"value"`
+	TagType string `json:"tagType,optional"`
+	Sort    int64  `json:"sort,optional"`
+	Status  uint32 `json:"status,optional,default=1"`
+	Remark  string `json:"remark,optional"`
+}
+
+type DictType struct {
+	Id        uint64 `json:"id"`
+	Code      string `json:"code"`
+	Name      string `json:"name"`
+	Status    uint32 `json:"status"` // 1 启用，0 禁用
+	Remark    string `json:"remark"`
+	ItemCount int64  `json:"itemCount"` // 这个类型下字典项的数量
+	CreatedAt int64  `json:"createdAt"` // 秒级时间戳
+	UpdatedAt int64  `json:"updatedAt"`
+}
+
+type DictTypeCreateReq struct {
+	Code   string `json:"code"`
+	Name   string `json:"name"`
+	Status uint32 `json:"status,optional,default=1"` // 1 启用，0 禁用；不传默认启用
+	Remark string `json:"remark,optional"`
+}
+
+type DictTypeCreateResp struct {
+	Id uint64 `json:"id"`
+}
+
+type DictTypeIdReq struct {
+	Id uint64 `path:"id"`
+}
+
+type DictTypeListReq struct {
+	PageReq
+	Keyword string `form:"keyword,optional"`  // 字典名称 / 编码模糊匹配
+	Status  int32  `form:"status,default=-1"` // -1 不限，1 启用，0 禁用
+}
+
+type DictTypeListResp struct {
+	Total int64      `json:"total"`
+	List  []DictType `json:"list"`
+}
+
+type DictTypeUpdateReq struct {
+	Id     uint64 `path:"id"`
+	Name   string `json:"name"`
+	Status uint32 `json:"status,optional,default=1"`
+	Remark string `json:"remark,optional"`
+}
+
 type HealthResp struct {
 	Status string `json:"status"` // up 表示正常
 }

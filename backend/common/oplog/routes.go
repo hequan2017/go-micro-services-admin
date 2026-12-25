@@ -51,6 +51,12 @@ var routes = map[string]route{
 	"PUT /articles/:id":       {"article", "修改文章"},
 	"DELETE /articles/:id":    {"article", "删除文章"},
 	"DELETE /logs":            {"log", "清理操作日志"},
+	"POST /dict/types":        {"dict", "新增字典"},
+	"PUT /dict/types/:id":     {"dict", "修改字典"},
+	"DELETE /dict/types/:id":  {"dict", "删除字典"},
+	"POST /dict/items":        {"dict", "新增字典项"},
+	"PUT /dict/items/:id":     {"dict", "修改字典项"},
+	"DELETE /dict/items/:id":  {"dict", "删除字典项"},
 }
 
 // Describe 按请求方法和路径判断它属于哪个模块、叫什么名字。

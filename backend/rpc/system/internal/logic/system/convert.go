@@ -72,6 +72,36 @@ func toPBMenu(menu *model.Menu) *pb.Menu {
 	}
 }
 
+// toPBDictType 把字典类型转成 gRPC 消息。
+func toPBDictType(typ *model.DictType) *pb.DictType {
+	return &pb.DictType{
+		Id:        typ.ID,
+		Code:      typ.Code,
+		Name:      typ.Name,
+		Status:    typ.Status,
+		Remark:    typ.Remark,
+		ItemCount: typ.ItemCount,
+		CreatedAt: typ.CreatedAt.Unix(),
+		UpdatedAt: typ.UpdatedAt.Unix(),
+	}
+}
+
+// toPBDictItem 把字典项转成 gRPC 消息。
+func toPBDictItem(item *model.DictItem) *pb.DictItem {
+	return &pb.DictItem{
+		Id:        item.ID,
+		TypeCode:  item.TypeCode,
+		Label:     item.Label,
+		Value:     item.Value,
+		TagType:   item.TagType,
+		Sort:      item.Sort,
+		Status:    item.Status,
+		Remark:    item.Remark,
+		CreatedAt: item.CreatedAt.Unix(),
+		UpdatedAt: item.UpdatedAt.Unix(),
+	}
+}
+
 // hasRole 判断角色列表里有没有指定编码的角色。
 func hasRole(roles []model.Role, code string) bool {
 	return slices.ContainsFunc(roles, func(role model.Role) bool {

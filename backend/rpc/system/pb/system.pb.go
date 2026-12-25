@@ -3338,6 +3338,1223 @@ func (x *OperationLogClearResp) GetDeleted() int64 {
 	return 0
 }
 
+// DictType 是一个字典类型：一组取值的集合，例如"用户状态"。页面按编码取用，编码创建后不能再改。
+type DictType struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Code  string                 `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	Name  string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// 1 启用，0 禁用。停用之后 DictData 不再返回它
+	Status uint32 `protobuf:"varint,4,opt,name=status,proto3" json:"status,omitempty"`
+	Remark string `protobuf:"bytes,5,opt,name=remark,proto3" json:"remark,omitempty"`
+	// 这个类型下字典项的数量，只在列表里有
+	ItemCount int64 `protobuf:"varint,6,opt,name=item_count,json=itemCount,proto3" json:"item_count,omitempty"`
+	// 秒级时间戳
+	CreatedAt     int64 `protobuf:"varint,7,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     int64 `protobuf:"varint,8,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictType) Reset() {
+	*x = DictType{}
+	mi := &file_system_proto_msgTypes[56]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictType) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictType) ProtoMessage() {}
+
+func (x *DictType) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[56]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictType.ProtoReflect.Descriptor instead.
+func (*DictType) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{56}
+}
+
+func (x *DictType) GetId() uint64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *DictType) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *DictType) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *DictType) GetStatus() uint32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *DictType) GetRemark() string {
+	if x != nil {
+		return x.Remark
+	}
+	return ""
+}
+
+func (x *DictType) GetItemCount() int64 {
+	if x != nil {
+		return x.ItemCount
+	}
+	return 0
+}
+
+func (x *DictType) GetCreatedAt() int64 {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return 0
+}
+
+func (x *DictType) GetUpdatedAt() int64 {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return 0
+}
+
+type DictTypeListReq struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 字典名称 / 编码模糊匹配
+	Keyword string `protobuf:"bytes,1,opt,name=keyword,proto3" json:"keyword,omitempty"`
+	// 不传表示不过滤
+	Status        *uint32 `protobuf:"varint,2,opt,name=status,proto3,oneof" json:"status,omitempty"`
+	Page          int64   `protobuf:"varint,3,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int64   `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictTypeListReq) Reset() {
+	*x = DictTypeListReq{}
+	mi := &file_system_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictTypeListReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictTypeListReq) ProtoMessage() {}
+
+func (x *DictTypeListReq) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictTypeListReq.ProtoReflect.Descriptor instead.
+func (*DictTypeListReq) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{57}
+}
+
+func (x *DictTypeListReq) GetKeyword() string {
+	if x != nil {
+		return x.Keyword
+	}
+	return ""
+}
+
+func (x *DictTypeListReq) GetStatus() uint32 {
+	if x != nil && x.Status != nil {
+		return *x.Status
+	}
+	return 0
+}
+
+func (x *DictTypeListReq) GetPage() int64 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *DictTypeListReq) GetPageSize() int64 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type DictTypeListResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Total         int64                  `protobuf:"varint,1,opt,name=total,proto3" json:"total,omitempty"`
+	List          []*DictType            `protobuf:"bytes,2,rep,name=list,proto3" json:"list,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictTypeListResp) Reset() {
+	*x = DictTypeListResp{}
+	mi := &file_system_proto_msgTypes[58]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictTypeListResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictTypeListResp) ProtoMessage() {}
+
+func (x *DictTypeListResp) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[58]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictTypeListResp.ProtoReflect.Descriptor instead.
+func (*DictTypeListResp) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{58}
+}
+
+func (x *DictTypeListResp) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *DictTypeListResp) GetList() []*DictType {
+	if x != nil {
+		return x.List
+	}
+	return nil
+}
+
+type DictTypeCreateReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Code          string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Status        uint32                 `protobuf:"varint,3,opt,name=status,proto3" json:"status,omitempty"`
+	Remark        string                 `protobuf:"bytes,4,opt,name=remark,proto3" json:"remark,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictTypeCreateReq) Reset() {
+	*x = DictTypeCreateReq{}
+	mi := &file_system_proto_msgTypes[59]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictTypeCreateReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictTypeCreateReq) ProtoMessage() {}
+
+func (x *DictTypeCreateReq) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[59]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictTypeCreateReq.ProtoReflect.Descriptor instead.
+func (*DictTypeCreateReq) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{59}
+}
+
+func (x *DictTypeCreateReq) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *DictTypeCreateReq) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *DictTypeCreateReq) GetStatus() uint32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *DictTypeCreateReq) GetRemark() string {
+	if x != nil {
+		return x.Remark
+	}
+	return ""
+}
+
+type DictTypeCreateResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictTypeCreateResp) Reset() {
+	*x = DictTypeCreateResp{}
+	mi := &file_system_proto_msgTypes[60]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictTypeCreateResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictTypeCreateResp) ProtoMessage() {}
+
+func (x *DictTypeCreateResp) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[60]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictTypeCreateResp.ProtoReflect.Descriptor instead.
+func (*DictTypeCreateResp) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{60}
+}
+
+func (x *DictTypeCreateResp) GetId() uint64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+// DictTypeUpdateReq 修改名称、状态、备注。编码不能改：页面靠它取字典数据。
+type DictTypeUpdateReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Status        uint32                 `protobuf:"varint,3,opt,name=status,proto3" json:"status,omitempty"`
+	Remark        string                 `protobuf:"bytes,4,opt,name=remark,proto3" json:"remark,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictTypeUpdateReq) Reset() {
+	*x = DictTypeUpdateReq{}
+	mi := &file_system_proto_msgTypes[61]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictTypeUpdateReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictTypeUpdateReq) ProtoMessage() {}
+
+func (x *DictTypeUpdateReq) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[61]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictTypeUpdateReq.ProtoReflect.Descriptor instead.
+func (*DictTypeUpdateReq) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{61}
+}
+
+func (x *DictTypeUpdateReq) GetId() uint64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *DictTypeUpdateReq) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *DictTypeUpdateReq) GetStatus() uint32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *DictTypeUpdateReq) GetRemark() string {
+	if x != nil {
+		return x.Remark
+	}
+	return ""
+}
+
+type DictTypeUpdateResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictTypeUpdateResp) Reset() {
+	*x = DictTypeUpdateResp{}
+	mi := &file_system_proto_msgTypes[62]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictTypeUpdateResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictTypeUpdateResp) ProtoMessage() {}
+
+func (x *DictTypeUpdateResp) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[62]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictTypeUpdateResp.ProtoReflect.Descriptor instead.
+func (*DictTypeUpdateResp) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{62}
+}
+
+// DictTypeDeleteReq 删除字典类型。下面还有字典项时不能删。
+type DictTypeDeleteReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictTypeDeleteReq) Reset() {
+	*x = DictTypeDeleteReq{}
+	mi := &file_system_proto_msgTypes[63]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictTypeDeleteReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictTypeDeleteReq) ProtoMessage() {}
+
+func (x *DictTypeDeleteReq) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[63]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictTypeDeleteReq.ProtoReflect.Descriptor instead.
+func (*DictTypeDeleteReq) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{63}
+}
+
+func (x *DictTypeDeleteReq) GetId() uint64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type DictTypeDeleteResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictTypeDeleteResp) Reset() {
+	*x = DictTypeDeleteResp{}
+	mi := &file_system_proto_msgTypes[64]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictTypeDeleteResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictTypeDeleteResp) ProtoMessage() {}
+
+func (x *DictTypeDeleteResp) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[64]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictTypeDeleteResp.ProtoReflect.Descriptor instead.
+func (*DictTypeDeleteResp) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{64}
+}
+
+// DictItem 是一个字典项：某个字典类型下的一个取值。
+type DictItem struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// 所属字典类型的编码
+	TypeCode string `protobuf:"bytes,2,opt,name=type_code,json=typeCode,proto3" json:"type_code,omitempty"`
+	// 显示的名称和实际存下来的值，例如显示"启用"，数据里存的是 1
+	Label string `protobuf:"bytes,3,opt,name=label,proto3" json:"label,omitempty"`
+	Value string `protobuf:"bytes,4,opt,name=value,proto3" json:"value,omitempty"`
+	// 标签样式：primary、success、info、warning、danger；空表示显示成普通文字
+	TagType string `protobuf:"bytes,5,opt,name=tag_type,json=tagType,proto3" json:"tag_type,omitempty"`
+	Sort    int64  `protobuf:"varint,6,opt,name=sort,proto3" json:"sort,omitempty"`
+	// 1 启用，0 禁用。停用之后 DictData 不再返回它
+	Status uint32 `protobuf:"varint,7,opt,name=status,proto3" json:"status,omitempty"`
+	Remark string `protobuf:"bytes,8,opt,name=remark,proto3" json:"remark,omitempty"`
+	// 秒级时间戳
+	CreatedAt     int64 `protobuf:"varint,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     int64 `protobuf:"varint,10,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictItem) Reset() {
+	*x = DictItem{}
+	mi := &file_system_proto_msgTypes[65]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictItem) ProtoMessage() {}
+
+func (x *DictItem) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[65]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictItem.ProtoReflect.Descriptor instead.
+func (*DictItem) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{65}
+}
+
+func (x *DictItem) GetId() uint64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *DictItem) GetTypeCode() string {
+	if x != nil {
+		return x.TypeCode
+	}
+	return ""
+}
+
+func (x *DictItem) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *DictItem) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+func (x *DictItem) GetTagType() string {
+	if x != nil {
+		return x.TagType
+	}
+	return ""
+}
+
+func (x *DictItem) GetSort() int64 {
+	if x != nil {
+		return x.Sort
+	}
+	return 0
+}
+
+func (x *DictItem) GetStatus() uint32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *DictItem) GetRemark() string {
+	if x != nil {
+		return x.Remark
+	}
+	return ""
+}
+
+func (x *DictItem) GetCreatedAt() int64 {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return 0
+}
+
+func (x *DictItem) GetUpdatedAt() int64 {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return 0
+}
+
+// DictItemListReq 返回一个字典类型下的全部字典项，按排序值升序。字典项一般不多，不分页。
+type DictItemListReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TypeCode      string                 `protobuf:"bytes,1,opt,name=type_code,json=typeCode,proto3" json:"type_code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictItemListReq) Reset() {
+	*x = DictItemListReq{}
+	mi := &file_system_proto_msgTypes[66]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictItemListReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictItemListReq) ProtoMessage() {}
+
+func (x *DictItemListReq) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[66]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictItemListReq.ProtoReflect.Descriptor instead.
+func (*DictItemListReq) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{66}
+}
+
+func (x *DictItemListReq) GetTypeCode() string {
+	if x != nil {
+		return x.TypeCode
+	}
+	return ""
+}
+
+type DictItemListResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	List          []*DictItem            `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictItemListResp) Reset() {
+	*x = DictItemListResp{}
+	mi := &file_system_proto_msgTypes[67]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictItemListResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictItemListResp) ProtoMessage() {}
+
+func (x *DictItemListResp) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[67]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictItemListResp.ProtoReflect.Descriptor instead.
+func (*DictItemListResp) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{67}
+}
+
+func (x *DictItemListResp) GetList() []*DictItem {
+	if x != nil {
+		return x.List
+	}
+	return nil
+}
+
+type DictItemCreateReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TypeCode      string                 `protobuf:"bytes,1,opt,name=type_code,json=typeCode,proto3" json:"type_code,omitempty"`
+	Label         string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	Value         string                 `protobuf:"bytes,3,opt,name=value,proto3" json:"value,omitempty"`
+	TagType       string                 `protobuf:"bytes,4,opt,name=tag_type,json=tagType,proto3" json:"tag_type,omitempty"`
+	Sort          int64                  `protobuf:"varint,5,opt,name=sort,proto3" json:"sort,omitempty"`
+	Status        uint32                 `protobuf:"varint,6,opt,name=status,proto3" json:"status,omitempty"`
+	Remark        string                 `protobuf:"bytes,7,opt,name=remark,proto3" json:"remark,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictItemCreateReq) Reset() {
+	*x = DictItemCreateReq{}
+	mi := &file_system_proto_msgTypes[68]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictItemCreateReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictItemCreateReq) ProtoMessage() {}
+
+func (x *DictItemCreateReq) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[68]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictItemCreateReq.ProtoReflect.Descriptor instead.
+func (*DictItemCreateReq) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{68}
+}
+
+func (x *DictItemCreateReq) GetTypeCode() string {
+	if x != nil {
+		return x.TypeCode
+	}
+	return ""
+}
+
+func (x *DictItemCreateReq) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *DictItemCreateReq) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+func (x *DictItemCreateReq) GetTagType() string {
+	if x != nil {
+		return x.TagType
+	}
+	return ""
+}
+
+func (x *DictItemCreateReq) GetSort() int64 {
+	if x != nil {
+		return x.Sort
+	}
+	return 0
+}
+
+func (x *DictItemCreateReq) GetStatus() uint32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *DictItemCreateReq) GetRemark() string {
+	if x != nil {
+		return x.Remark
+	}
+	return ""
+}
+
+type DictItemCreateResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictItemCreateResp) Reset() {
+	*x = DictItemCreateResp{}
+	mi := &file_system_proto_msgTypes[69]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictItemCreateResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictItemCreateResp) ProtoMessage() {}
+
+func (x *DictItemCreateResp) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[69]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictItemCreateResp.ProtoReflect.Descriptor instead.
+func (*DictItemCreateResp) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{69}
+}
+
+func (x *DictItemCreateResp) GetId() uint64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+// DictItemUpdateReq 修改字典项。所属的字典类型不能改。
+type DictItemUpdateReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Label         string                 `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	Value         string                 `protobuf:"bytes,3,opt,name=value,proto3" json:"value,omitempty"`
+	TagType       string                 `protobuf:"bytes,4,opt,name=tag_type,json=tagType,proto3" json:"tag_type,omitempty"`
+	Sort          int64                  `protobuf:"varint,5,opt,name=sort,proto3" json:"sort,omitempty"`
+	Status        uint32                 `protobuf:"varint,6,opt,name=status,proto3" json:"status,omitempty"`
+	Remark        string                 `protobuf:"bytes,7,opt,name=remark,proto3" json:"remark,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictItemUpdateReq) Reset() {
+	*x = DictItemUpdateReq{}
+	mi := &file_system_proto_msgTypes[70]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictItemUpdateReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictItemUpdateReq) ProtoMessage() {}
+
+func (x *DictItemUpdateReq) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[70]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictItemUpdateReq.ProtoReflect.Descriptor instead.
+func (*DictItemUpdateReq) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{70}
+}
+
+func (x *DictItemUpdateReq) GetId() uint64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *DictItemUpdateReq) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *DictItemUpdateReq) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+func (x *DictItemUpdateReq) GetTagType() string {
+	if x != nil {
+		return x.TagType
+	}
+	return ""
+}
+
+func (x *DictItemUpdateReq) GetSort() int64 {
+	if x != nil {
+		return x.Sort
+	}
+	return 0
+}
+
+func (x *DictItemUpdateReq) GetStatus() uint32 {
+	if x != nil {
+		return x.Status
+	}
+	return 0
+}
+
+func (x *DictItemUpdateReq) GetRemark() string {
+	if x != nil {
+		return x.Remark
+	}
+	return ""
+}
+
+type DictItemUpdateResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictItemUpdateResp) Reset() {
+	*x = DictItemUpdateResp{}
+	mi := &file_system_proto_msgTypes[71]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictItemUpdateResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictItemUpdateResp) ProtoMessage() {}
+
+func (x *DictItemUpdateResp) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[71]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictItemUpdateResp.ProtoReflect.Descriptor instead.
+func (*DictItemUpdateResp) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{71}
+}
+
+type DictItemDeleteReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictItemDeleteReq) Reset() {
+	*x = DictItemDeleteReq{}
+	mi := &file_system_proto_msgTypes[72]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictItemDeleteReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictItemDeleteReq) ProtoMessage() {}
+
+func (x *DictItemDeleteReq) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[72]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictItemDeleteReq.ProtoReflect.Descriptor instead.
+func (*DictItemDeleteReq) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{72}
+}
+
+func (x *DictItemDeleteReq) GetId() uint64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+type DictItemDeleteResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictItemDeleteResp) Reset() {
+	*x = DictItemDeleteResp{}
+	mi := &file_system_proto_msgTypes[73]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictItemDeleteResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictItemDeleteResp) ProtoMessage() {}
+
+func (x *DictItemDeleteResp) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[73]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictItemDeleteResp.ProtoReflect.Descriptor instead.
+func (*DictItemDeleteResp) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{73}
+}
+
+// DictItems 是一个字典类型下的字典项列表，用在 DictDataResp 的映射里。
+type DictItems struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	List          []*DictItem            `protobuf:"bytes,1,rep,name=list,proto3" json:"list,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictItems) Reset() {
+	*x = DictItems{}
+	mi := &file_system_proto_msgTypes[74]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictItems) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictItems) ProtoMessage() {}
+
+func (x *DictItems) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[74]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictItems.ProtoReflect.Descriptor instead.
+func (*DictItems) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{74}
+}
+
+func (x *DictItems) GetList() []*DictItem {
+	if x != nil {
+		return x.List
+	}
+	return nil
+}
+
+// DictDataReq 页面渲染时用：按编码批量取字典数据。
+type DictDataReq struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 字典编码，一次最多 50 个
+	Codes         []string `protobuf:"bytes,1,rep,name=codes,proto3" json:"codes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictDataReq) Reset() {
+	*x = DictDataReq{}
+	mi := &file_system_proto_msgTypes[75]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictDataReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictDataReq) ProtoMessage() {}
+
+func (x *DictDataReq) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[75]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictDataReq.ProtoReflect.Descriptor instead.
+func (*DictDataReq) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{75}
+}
+
+func (x *DictDataReq) GetCodes() []string {
+	if x != nil {
+		return x.Codes
+	}
+	return nil
+}
+
+// DictDataResp 只包含启用的字典类型和启用的字典项；停用的、不认识的编码不在结果里。
+type DictDataResp struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 字典编码到字典项列表的映射
+	Data          map[string]*DictItems `protobuf:"bytes,1,rep,name=data,proto3" json:"data,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DictDataResp) Reset() {
+	*x = DictDataResp{}
+	mi := &file_system_proto_msgTypes[76]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DictDataResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DictDataResp) ProtoMessage() {}
+
+func (x *DictDataResp) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[76]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DictDataResp.ProtoReflect.Descriptor instead.
+func (*DictDataResp) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{76}
+}
+
+func (x *DictDataResp) GetData() map[string]*DictItems {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
 var File_system_proto protoreflect.FileDescriptor
 
 const file_system_proto_rawDesc = "" +
@@ -3583,7 +4800,93 @@ const file_system_proto_rawDesc = "" +
 	"\x14OperationLogClearReq\x12\x16\n" +
 	"\x06before\x18\x01 \x01(\x03R\x06before\"1\n" +
 	"\x15OperationLogClearResp\x12\x18\n" +
-	"\adeleted\x18\x01 \x01(\x03R\adeleted2\x88\r\n" +
+	"\adeleted\x18\x01 \x01(\x03R\adeleted\"\xcf\x01\n" +
+	"\bDictType\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x12\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x16\n" +
+	"\x06status\x18\x04 \x01(\rR\x06status\x12\x16\n" +
+	"\x06remark\x18\x05 \x01(\tR\x06remark\x12\x1d\n" +
+	"\n" +
+	"item_count\x18\x06 \x01(\x03R\titemCount\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\a \x01(\x03R\tcreatedAt\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\b \x01(\x03R\tupdatedAt\"\x84\x01\n" +
+	"\x0fDictTypeListReq\x12\x18\n" +
+	"\akeyword\x18\x01 \x01(\tR\akeyword\x12\x1b\n" +
+	"\x06status\x18\x02 \x01(\rH\x00R\x06status\x88\x01\x01\x12\x12\n" +
+	"\x04page\x18\x03 \x01(\x03R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x04 \x01(\x03R\bpageSizeB\t\n" +
+	"\a_status\"N\n" +
+	"\x10DictTypeListResp\x12\x14\n" +
+	"\x05total\x18\x01 \x01(\x03R\x05total\x12$\n" +
+	"\x04list\x18\x02 \x03(\v2\x10.system.DictTypeR\x04list\"k\n" +
+	"\x11DictTypeCreateReq\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
+	"\x06status\x18\x03 \x01(\rR\x06status\x12\x16\n" +
+	"\x06remark\x18\x04 \x01(\tR\x06remark\"$\n" +
+	"\x12DictTypeCreateResp\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x04R\x02id\"g\n" +
+	"\x11DictTypeUpdateReq\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
+	"\x06status\x18\x03 \x01(\rR\x06status\x12\x16\n" +
+	"\x06remark\x18\x04 \x01(\tR\x06remark\"\x14\n" +
+	"\x12DictTypeUpdateResp\"#\n" +
+	"\x11DictTypeDeleteReq\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x04R\x02id\"\x14\n" +
+	"\x12DictTypeDeleteResp\"\x80\x02\n" +
+	"\bDictItem\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x1b\n" +
+	"\ttype_code\x18\x02 \x01(\tR\btypeCode\x12\x14\n" +
+	"\x05label\x18\x03 \x01(\tR\x05label\x12\x14\n" +
+	"\x05value\x18\x04 \x01(\tR\x05value\x12\x19\n" +
+	"\btag_type\x18\x05 \x01(\tR\atagType\x12\x12\n" +
+	"\x04sort\x18\x06 \x01(\x03R\x04sort\x12\x16\n" +
+	"\x06status\x18\a \x01(\rR\x06status\x12\x16\n" +
+	"\x06remark\x18\b \x01(\tR\x06remark\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\t \x01(\x03R\tcreatedAt\x12\x1d\n" +
+	"\n" +
+	"updated_at\x18\n" +
+	" \x01(\x03R\tupdatedAt\".\n" +
+	"\x0fDictItemListReq\x12\x1b\n" +
+	"\ttype_code\x18\x01 \x01(\tR\btypeCode\"8\n" +
+	"\x10DictItemListResp\x12$\n" +
+	"\x04list\x18\x01 \x03(\v2\x10.system.DictItemR\x04list\"\xbb\x01\n" +
+	"\x11DictItemCreateReq\x12\x1b\n" +
+	"\ttype_code\x18\x01 \x01(\tR\btypeCode\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x14\n" +
+	"\x05value\x18\x03 \x01(\tR\x05value\x12\x19\n" +
+	"\btag_type\x18\x04 \x01(\tR\atagType\x12\x12\n" +
+	"\x04sort\x18\x05 \x01(\x03R\x04sort\x12\x16\n" +
+	"\x06status\x18\x06 \x01(\rR\x06status\x12\x16\n" +
+	"\x06remark\x18\a \x01(\tR\x06remark\"$\n" +
+	"\x12DictItemCreateResp\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x04R\x02id\"\xae\x01\n" +
+	"\x11DictItemUpdateReq\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x14\n" +
+	"\x05value\x18\x03 \x01(\tR\x05value\x12\x19\n" +
+	"\btag_type\x18\x04 \x01(\tR\atagType\x12\x12\n" +
+	"\x04sort\x18\x05 \x01(\x03R\x04sort\x12\x16\n" +
+	"\x06status\x18\x06 \x01(\rR\x06status\x12\x16\n" +
+	"\x06remark\x18\a \x01(\tR\x06remark\"\x14\n" +
+	"\x12DictItemUpdateResp\"#\n" +
+	"\x11DictItemDeleteReq\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x04R\x02id\"\x14\n" +
+	"\x12DictItemDeleteResp\"1\n" +
+	"\tDictItems\x12$\n" +
+	"\x04list\x18\x01 \x03(\v2\x10.system.DictItemR\x04list\"#\n" +
+	"\vDictDataReq\x12\x14\n" +
+	"\x05codes\x18\x01 \x03(\tR\x05codes\"\x8e\x01\n" +
+	"\fDictDataResp\x122\n" +
+	"\x04data\x18\x01 \x03(\v2\x1e.system.DictDataResp.DataEntryR\x04data\x1aJ\n" +
+	"\tDataEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12'\n" +
+	"\x05value\x18\x02 \x01(\v2\x11.system.DictItemsR\x05value:\x028\x012\xfb\x11\n" +
 	"\x06System\x12,\n" +
 	"\x05Login\x12\x10.system.LoginReq\x1a\x11.system.LoginResp\x12;\n" +
 	"\n" +
@@ -3622,7 +4925,16 @@ const file_system_proto_rawDesc = "" +
 	"\x05Stats\x12\x10.system.StatsReq\x1a\x11.system.StatsResp\x12S\n" +
 	"\x12OperationLogCreate\x12\x1d.system.OperationLogCreateReq\x1a\x1e.system.OperationLogCreateResp\x12M\n" +
 	"\x10OperationLogList\x12\x1b.system.OperationLogListReq\x1a\x1c.system.OperationLogListResp\x12P\n" +
-	"\x11OperationLogClear\x12\x1c.system.OperationLogClearReq\x1a\x1d.system.OperationLogClearRespB\x06Z\x04./pbb\x06proto3"
+	"\x11OperationLogClear\x12\x1c.system.OperationLogClearReq\x1a\x1d.system.OperationLogClearResp\x12A\n" +
+	"\fDictTypeList\x12\x17.system.DictTypeListReq\x1a\x18.system.DictTypeListResp\x12G\n" +
+	"\x0eDictTypeCreate\x12\x19.system.DictTypeCreateReq\x1a\x1a.system.DictTypeCreateResp\x12G\n" +
+	"\x0eDictTypeUpdate\x12\x19.system.DictTypeUpdateReq\x1a\x1a.system.DictTypeUpdateResp\x12G\n" +
+	"\x0eDictTypeDelete\x12\x19.system.DictTypeDeleteReq\x1a\x1a.system.DictTypeDeleteResp\x12A\n" +
+	"\fDictItemList\x12\x17.system.DictItemListReq\x1a\x18.system.DictItemListResp\x12G\n" +
+	"\x0eDictItemCreate\x12\x19.system.DictItemCreateReq\x1a\x1a.system.DictItemCreateResp\x12G\n" +
+	"\x0eDictItemUpdate\x12\x19.system.DictItemUpdateReq\x1a\x1a.system.DictItemUpdateResp\x12G\n" +
+	"\x0eDictItemDelete\x12\x19.system.DictItemDeleteReq\x1a\x1a.system.DictItemDeleteResp\x125\n" +
+	"\bDictData\x12\x13.system.DictDataReq\x1a\x14.system.DictDataRespB\x06Z\x04./pbb\x06proto3"
 
 var (
 	file_system_proto_rawDescOnce sync.Once
@@ -3636,7 +4948,7 @@ func file_system_proto_rawDescGZIP() []byte {
 	return file_system_proto_rawDescData
 }
 
-var file_system_proto_msgTypes = make([]protoimpl.MessageInfo, 56)
+var file_system_proto_msgTypes = make([]protoimpl.MessageInfo, 78)
 var file_system_proto_goTypes = []any{
 	(*LoginReq)(nil),               // 0: system.LoginReq
 	(*LoginResp)(nil),              // 1: system.LoginResp
@@ -3694,6 +5006,28 @@ var file_system_proto_goTypes = []any{
 	(*OperationLogListResp)(nil),   // 53: system.OperationLogListResp
 	(*OperationLogClearReq)(nil),   // 54: system.OperationLogClearReq
 	(*OperationLogClearResp)(nil),  // 55: system.OperationLogClearResp
+	(*DictType)(nil),               // 56: system.DictType
+	(*DictTypeListReq)(nil),        // 57: system.DictTypeListReq
+	(*DictTypeListResp)(nil),       // 58: system.DictTypeListResp
+	(*DictTypeCreateReq)(nil),      // 59: system.DictTypeCreateReq
+	(*DictTypeCreateResp)(nil),     // 60: system.DictTypeCreateResp
+	(*DictTypeUpdateReq)(nil),      // 61: system.DictTypeUpdateReq
+	(*DictTypeUpdateResp)(nil),     // 62: system.DictTypeUpdateResp
+	(*DictTypeDeleteReq)(nil),      // 63: system.DictTypeDeleteReq
+	(*DictTypeDeleteResp)(nil),     // 64: system.DictTypeDeleteResp
+	(*DictItem)(nil),               // 65: system.DictItem
+	(*DictItemListReq)(nil),        // 66: system.DictItemListReq
+	(*DictItemListResp)(nil),       // 67: system.DictItemListResp
+	(*DictItemCreateReq)(nil),      // 68: system.DictItemCreateReq
+	(*DictItemCreateResp)(nil),     // 69: system.DictItemCreateResp
+	(*DictItemUpdateReq)(nil),      // 70: system.DictItemUpdateReq
+	(*DictItemUpdateResp)(nil),     // 71: system.DictItemUpdateResp
+	(*DictItemDeleteReq)(nil),      // 72: system.DictItemDeleteReq
+	(*DictItemDeleteResp)(nil),     // 73: system.DictItemDeleteResp
+	(*DictItems)(nil),              // 74: system.DictItems
+	(*DictDataReq)(nil),            // 75: system.DictDataReq
+	(*DictDataResp)(nil),           // 76: system.DictDataResp
+	nil,                            // 77: system.DictDataResp.DataEntry
 }
 var file_system_proto_depIdxs = []int32{
 	10, // 0: system.GetProfileResp.user:type_name -> system.User
@@ -3706,63 +5040,86 @@ var file_system_proto_depIdxs = []int32{
 	38, // 7: system.MenuListResp.list:type_name -> system.Menu
 	49, // 8: system.OperationLogCreateReq.logs:type_name -> system.OperationLog
 	49, // 9: system.OperationLogListResp.list:type_name -> system.OperationLog
-	0,  // 10: system.System.Login:input_type -> system.LoginReq
-	2,  // 11: system.System.GetProfile:input_type -> system.GetProfileReq
-	4,  // 12: system.System.GetUserPerms:input_type -> system.GetUserPermsReq
-	6,  // 13: system.System.ChangePassword:input_type -> system.ChangePasswordReq
-	8,  // 14: system.System.UpdateProfile:input_type -> system.UpdateProfileReq
-	11, // 15: system.System.UserList:input_type -> system.UserListReq
-	13, // 16: system.System.UserDetail:input_type -> system.UserDetailReq
-	15, // 17: system.System.UserCreate:input_type -> system.UserCreateReq
-	17, // 18: system.System.UserUpdate:input_type -> system.UserUpdateReq
-	19, // 19: system.System.UserDelete:input_type -> system.UserDeleteReq
-	21, // 20: system.System.UserSetStatus:input_type -> system.UserSetStatusReq
-	23, // 21: system.System.UserResetPassword:input_type -> system.UserResetPasswordReq
-	26, // 22: system.System.RoleList:input_type -> system.RoleListReq
-	28, // 23: system.System.RoleDetail:input_type -> system.RoleDetailReq
-	30, // 24: system.System.RoleCreate:input_type -> system.RoleCreateReq
-	32, // 25: system.System.RoleUpdate:input_type -> system.RoleUpdateReq
-	34, // 26: system.System.RoleDelete:input_type -> system.RoleDeleteReq
-	36, // 27: system.System.RoleSetMenus:input_type -> system.RoleSetMenusReq
-	39, // 28: system.System.MenuList:input_type -> system.MenuListReq
-	41, // 29: system.System.MenuCreate:input_type -> system.MenuCreateReq
-	43, // 30: system.System.MenuUpdate:input_type -> system.MenuUpdateReq
-	45, // 31: system.System.MenuDelete:input_type -> system.MenuDeleteReq
-	47, // 32: system.System.Stats:input_type -> system.StatsReq
-	50, // 33: system.System.OperationLogCreate:input_type -> system.OperationLogCreateReq
-	52, // 34: system.System.OperationLogList:input_type -> system.OperationLogListReq
-	54, // 35: system.System.OperationLogClear:input_type -> system.OperationLogClearReq
-	1,  // 36: system.System.Login:output_type -> system.LoginResp
-	3,  // 37: system.System.GetProfile:output_type -> system.GetProfileResp
-	5,  // 38: system.System.GetUserPerms:output_type -> system.GetUserPermsResp
-	7,  // 39: system.System.ChangePassword:output_type -> system.ChangePasswordResp
-	9,  // 40: system.System.UpdateProfile:output_type -> system.UpdateProfileResp
-	12, // 41: system.System.UserList:output_type -> system.UserListResp
-	14, // 42: system.System.UserDetail:output_type -> system.UserDetailResp
-	16, // 43: system.System.UserCreate:output_type -> system.UserCreateResp
-	18, // 44: system.System.UserUpdate:output_type -> system.UserUpdateResp
-	20, // 45: system.System.UserDelete:output_type -> system.UserDeleteResp
-	22, // 46: system.System.UserSetStatus:output_type -> system.UserSetStatusResp
-	24, // 47: system.System.UserResetPassword:output_type -> system.UserResetPasswordResp
-	27, // 48: system.System.RoleList:output_type -> system.RoleListResp
-	29, // 49: system.System.RoleDetail:output_type -> system.RoleDetailResp
-	31, // 50: system.System.RoleCreate:output_type -> system.RoleCreateResp
-	33, // 51: system.System.RoleUpdate:output_type -> system.RoleUpdateResp
-	35, // 52: system.System.RoleDelete:output_type -> system.RoleDeleteResp
-	37, // 53: system.System.RoleSetMenus:output_type -> system.RoleSetMenusResp
-	40, // 54: system.System.MenuList:output_type -> system.MenuListResp
-	42, // 55: system.System.MenuCreate:output_type -> system.MenuCreateResp
-	44, // 56: system.System.MenuUpdate:output_type -> system.MenuUpdateResp
-	46, // 57: system.System.MenuDelete:output_type -> system.MenuDeleteResp
-	48, // 58: system.System.Stats:output_type -> system.StatsResp
-	51, // 59: system.System.OperationLogCreate:output_type -> system.OperationLogCreateResp
-	53, // 60: system.System.OperationLogList:output_type -> system.OperationLogListResp
-	55, // 61: system.System.OperationLogClear:output_type -> system.OperationLogClearResp
-	36, // [36:62] is the sub-list for method output_type
-	10, // [10:36] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	56, // 10: system.DictTypeListResp.list:type_name -> system.DictType
+	65, // 11: system.DictItemListResp.list:type_name -> system.DictItem
+	65, // 12: system.DictItems.list:type_name -> system.DictItem
+	77, // 13: system.DictDataResp.data:type_name -> system.DictDataResp.DataEntry
+	74, // 14: system.DictDataResp.DataEntry.value:type_name -> system.DictItems
+	0,  // 15: system.System.Login:input_type -> system.LoginReq
+	2,  // 16: system.System.GetProfile:input_type -> system.GetProfileReq
+	4,  // 17: system.System.GetUserPerms:input_type -> system.GetUserPermsReq
+	6,  // 18: system.System.ChangePassword:input_type -> system.ChangePasswordReq
+	8,  // 19: system.System.UpdateProfile:input_type -> system.UpdateProfileReq
+	11, // 20: system.System.UserList:input_type -> system.UserListReq
+	13, // 21: system.System.UserDetail:input_type -> system.UserDetailReq
+	15, // 22: system.System.UserCreate:input_type -> system.UserCreateReq
+	17, // 23: system.System.UserUpdate:input_type -> system.UserUpdateReq
+	19, // 24: system.System.UserDelete:input_type -> system.UserDeleteReq
+	21, // 25: system.System.UserSetStatus:input_type -> system.UserSetStatusReq
+	23, // 26: system.System.UserResetPassword:input_type -> system.UserResetPasswordReq
+	26, // 27: system.System.RoleList:input_type -> system.RoleListReq
+	28, // 28: system.System.RoleDetail:input_type -> system.RoleDetailReq
+	30, // 29: system.System.RoleCreate:input_type -> system.RoleCreateReq
+	32, // 30: system.System.RoleUpdate:input_type -> system.RoleUpdateReq
+	34, // 31: system.System.RoleDelete:input_type -> system.RoleDeleteReq
+	36, // 32: system.System.RoleSetMenus:input_type -> system.RoleSetMenusReq
+	39, // 33: system.System.MenuList:input_type -> system.MenuListReq
+	41, // 34: system.System.MenuCreate:input_type -> system.MenuCreateReq
+	43, // 35: system.System.MenuUpdate:input_type -> system.MenuUpdateReq
+	45, // 36: system.System.MenuDelete:input_type -> system.MenuDeleteReq
+	47, // 37: system.System.Stats:input_type -> system.StatsReq
+	50, // 38: system.System.OperationLogCreate:input_type -> system.OperationLogCreateReq
+	52, // 39: system.System.OperationLogList:input_type -> system.OperationLogListReq
+	54, // 40: system.System.OperationLogClear:input_type -> system.OperationLogClearReq
+	57, // 41: system.System.DictTypeList:input_type -> system.DictTypeListReq
+	59, // 42: system.System.DictTypeCreate:input_type -> system.DictTypeCreateReq
+	61, // 43: system.System.DictTypeUpdate:input_type -> system.DictTypeUpdateReq
+	63, // 44: system.System.DictTypeDelete:input_type -> system.DictTypeDeleteReq
+	66, // 45: system.System.DictItemList:input_type -> system.DictItemListReq
+	68, // 46: system.System.DictItemCreate:input_type -> system.DictItemCreateReq
+	70, // 47: system.System.DictItemUpdate:input_type -> system.DictItemUpdateReq
+	72, // 48: system.System.DictItemDelete:input_type -> system.DictItemDeleteReq
+	75, // 49: system.System.DictData:input_type -> system.DictDataReq
+	1,  // 50: system.System.Login:output_type -> system.LoginResp
+	3,  // 51: system.System.GetProfile:output_type -> system.GetProfileResp
+	5,  // 52: system.System.GetUserPerms:output_type -> system.GetUserPermsResp
+	7,  // 53: system.System.ChangePassword:output_type -> system.ChangePasswordResp
+	9,  // 54: system.System.UpdateProfile:output_type -> system.UpdateProfileResp
+	12, // 55: system.System.UserList:output_type -> system.UserListResp
+	14, // 56: system.System.UserDetail:output_type -> system.UserDetailResp
+	16, // 57: system.System.UserCreate:output_type -> system.UserCreateResp
+	18, // 58: system.System.UserUpdate:output_type -> system.UserUpdateResp
+	20, // 59: system.System.UserDelete:output_type -> system.UserDeleteResp
+	22, // 60: system.System.UserSetStatus:output_type -> system.UserSetStatusResp
+	24, // 61: system.System.UserResetPassword:output_type -> system.UserResetPasswordResp
+	27, // 62: system.System.RoleList:output_type -> system.RoleListResp
+	29, // 63: system.System.RoleDetail:output_type -> system.RoleDetailResp
+	31, // 64: system.System.RoleCreate:output_type -> system.RoleCreateResp
+	33, // 65: system.System.RoleUpdate:output_type -> system.RoleUpdateResp
+	35, // 66: system.System.RoleDelete:output_type -> system.RoleDeleteResp
+	37, // 67: system.System.RoleSetMenus:output_type -> system.RoleSetMenusResp
+	40, // 68: system.System.MenuList:output_type -> system.MenuListResp
+	42, // 69: system.System.MenuCreate:output_type -> system.MenuCreateResp
+	44, // 70: system.System.MenuUpdate:output_type -> system.MenuUpdateResp
+	46, // 71: system.System.MenuDelete:output_type -> system.MenuDeleteResp
+	48, // 72: system.System.Stats:output_type -> system.StatsResp
+	51, // 73: system.System.OperationLogCreate:output_type -> system.OperationLogCreateResp
+	53, // 74: system.System.OperationLogList:output_type -> system.OperationLogListResp
+	55, // 75: system.System.OperationLogClear:output_type -> system.OperationLogClearResp
+	58, // 76: system.System.DictTypeList:output_type -> system.DictTypeListResp
+	60, // 77: system.System.DictTypeCreate:output_type -> system.DictTypeCreateResp
+	62, // 78: system.System.DictTypeUpdate:output_type -> system.DictTypeUpdateResp
+	64, // 79: system.System.DictTypeDelete:output_type -> system.DictTypeDeleteResp
+	67, // 80: system.System.DictItemList:output_type -> system.DictItemListResp
+	69, // 81: system.System.DictItemCreate:output_type -> system.DictItemCreateResp
+	71, // 82: system.System.DictItemUpdate:output_type -> system.DictItemUpdateResp
+	73, // 83: system.System.DictItemDelete:output_type -> system.DictItemDeleteResp
+	76, // 84: system.System.DictData:output_type -> system.DictDataResp
+	50, // [50:85] is the sub-list for method output_type
+	15, // [15:50] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_system_proto_init() }
@@ -3771,13 +5128,14 @@ func file_system_proto_init() {
 		return
 	}
 	file_system_proto_msgTypes[11].OneofWrappers = []any{}
+	file_system_proto_msgTypes[57].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_system_proto_rawDesc), len(file_system_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   56,
+			NumMessages:   78,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -7,7 +7,7 @@ import type { FormInstance, FormRules } from 'element-plus'
 import { createMenu, deleteMenu, getMenuTree, updateMenu } from '@/api/menu'
 import { PERM } from '@/constants/perm'
 import { useUserStore } from '@/stores/user'
-import { MENU_TYPE, STATUS } from '@/types'
+import { DICT_CODE, MENU_TYPE, STATUS } from '@/types'
 import type { Menu, MenuCreateReq, MenuType, MenuUpdateReq } from '@/types'
 import { confirmDelete, runAction } from '@/utils/feedback'
 import { excludeMenuSubtree, normalizeMenuTree } from '@/utils/menu'
@@ -24,6 +24,13 @@ const typeMeta: Record<MenuType, { label: string; tag: 'primary' | 'success' | '
 function typeInfo(type: number) {
   return typeMeta[type as MenuType] ?? { label: '未知', tag: 'info' }
 }
+
+// 列表里"类型"这一列取菜单类型字典，管理员改了名称或样式这里跟着变；字典里没有时用上面写死的
+const TYPE_FALLBACK = Object.values(MENU_TYPE).map((type) => ({
+  label: typeMeta[type].label,
+  value: String(type),
+  tagType: typeMeta[type].tag,
+}))
 
 // ---- 列表（树形表格，不分页） ----
 
@@ -225,9 +232,7 @@ async function handleSubmit() {
       </el-table-column>
       <el-table-column label="类型" width="80" align="center">
         <template #default="{ row }">
-          <el-tag :type="typeInfo(row.type).tag" size="small">{{
-            typeInfo(row.type).label
-          }}</el-tag>
+          <DictTag :code="DICT_CODE.menuType" :value="row.type" :fallback="TYPE_FALLBACK" />
         </template>
       </el-table-column>
       <el-table-column prop="sort" label="排序" width="70" align="center" />

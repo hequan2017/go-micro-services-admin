@@ -45,6 +45,15 @@ const (
 	System_OperationLogCreate_FullMethodName = "/system.System/OperationLogCreate"
 	System_OperationLogList_FullMethodName   = "/system.System/OperationLogList"
 	System_OperationLogClear_FullMethodName  = "/system.System/OperationLogClear"
+	System_DictTypeList_FullMethodName       = "/system.System/DictTypeList"
+	System_DictTypeCreate_FullMethodName     = "/system.System/DictTypeCreate"
+	System_DictTypeUpdate_FullMethodName     = "/system.System/DictTypeUpdate"
+	System_DictTypeDelete_FullMethodName     = "/system.System/DictTypeDelete"
+	System_DictItemList_FullMethodName       = "/system.System/DictItemList"
+	System_DictItemCreate_FullMethodName     = "/system.System/DictItemCreate"
+	System_DictItemUpdate_FullMethodName     = "/system.System/DictItemUpdate"
+	System_DictItemDelete_FullMethodName     = "/system.System/DictItemDelete"
+	System_DictData_FullMethodName           = "/system.System/DictData"
 )
 
 // SystemClient is the client API for System service.
@@ -83,6 +92,17 @@ type SystemClient interface {
 	OperationLogCreate(ctx context.Context, in *OperationLogCreateReq, opts ...grpc.CallOption) (*OperationLogCreateResp, error)
 	OperationLogList(ctx context.Context, in *OperationLogListReq, opts ...grpc.CallOption) (*OperationLogListResp, error)
 	OperationLogClear(ctx context.Context, in *OperationLogClearReq, opts ...grpc.CallOption) (*OperationLogClearResp, error)
+	// 字典
+	DictTypeList(ctx context.Context, in *DictTypeListReq, opts ...grpc.CallOption) (*DictTypeListResp, error)
+	DictTypeCreate(ctx context.Context, in *DictTypeCreateReq, opts ...grpc.CallOption) (*DictTypeCreateResp, error)
+	DictTypeUpdate(ctx context.Context, in *DictTypeUpdateReq, opts ...grpc.CallOption) (*DictTypeUpdateResp, error)
+	DictTypeDelete(ctx context.Context, in *DictTypeDeleteReq, opts ...grpc.CallOption) (*DictTypeDeleteResp, error)
+	DictItemList(ctx context.Context, in *DictItemListReq, opts ...grpc.CallOption) (*DictItemListResp, error)
+	DictItemCreate(ctx context.Context, in *DictItemCreateReq, opts ...grpc.CallOption) (*DictItemCreateResp, error)
+	DictItemUpdate(ctx context.Context, in *DictItemUpdateReq, opts ...grpc.CallOption) (*DictItemUpdateResp, error)
+	DictItemDelete(ctx context.Context, in *DictItemDeleteReq, opts ...grpc.CallOption) (*DictItemDeleteResp, error)
+	// 按编码批量取字典数据，页面渲染时用
+	DictData(ctx context.Context, in *DictDataReq, opts ...grpc.CallOption) (*DictDataResp, error)
 }
 
 type systemClient struct {
@@ -353,6 +373,96 @@ func (c *systemClient) OperationLogClear(ctx context.Context, in *OperationLogCl
 	return out, nil
 }
 
+func (c *systemClient) DictTypeList(ctx context.Context, in *DictTypeListReq, opts ...grpc.CallOption) (*DictTypeListResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DictTypeListResp)
+	err := c.cc.Invoke(ctx, System_DictTypeList_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *systemClient) DictTypeCreate(ctx context.Context, in *DictTypeCreateReq, opts ...grpc.CallOption) (*DictTypeCreateResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DictTypeCreateResp)
+	err := c.cc.Invoke(ctx, System_DictTypeCreate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *systemClient) DictTypeUpdate(ctx context.Context, in *DictTypeUpdateReq, opts ...grpc.CallOption) (*DictTypeUpdateResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DictTypeUpdateResp)
+	err := c.cc.Invoke(ctx, System_DictTypeUpdate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *systemClient) DictTypeDelete(ctx context.Context, in *DictTypeDeleteReq, opts ...grpc.CallOption) (*DictTypeDeleteResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DictTypeDeleteResp)
+	err := c.cc.Invoke(ctx, System_DictTypeDelete_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *systemClient) DictItemList(ctx context.Context, in *DictItemListReq, opts ...grpc.CallOption) (*DictItemListResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DictItemListResp)
+	err := c.cc.Invoke(ctx, System_DictItemList_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *systemClient) DictItemCreate(ctx context.Context, in *DictItemCreateReq, opts ...grpc.CallOption) (*DictItemCreateResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DictItemCreateResp)
+	err := c.cc.Invoke(ctx, System_DictItemCreate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *systemClient) DictItemUpdate(ctx context.Context, in *DictItemUpdateReq, opts ...grpc.CallOption) (*DictItemUpdateResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DictItemUpdateResp)
+	err := c.cc.Invoke(ctx, System_DictItemUpdate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *systemClient) DictItemDelete(ctx context.Context, in *DictItemDeleteReq, opts ...grpc.CallOption) (*DictItemDeleteResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DictItemDeleteResp)
+	err := c.cc.Invoke(ctx, System_DictItemDelete_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *systemClient) DictData(ctx context.Context, in *DictDataReq, opts ...grpc.CallOption) (*DictDataResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DictDataResp)
+	err := c.cc.Invoke(ctx, System_DictData_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SystemServer is the server API for System service.
 // All implementations must embed UnimplementedSystemServer
 // for forward compatibility.
@@ -389,6 +499,17 @@ type SystemServer interface {
 	OperationLogCreate(context.Context, *OperationLogCreateReq) (*OperationLogCreateResp, error)
 	OperationLogList(context.Context, *OperationLogListReq) (*OperationLogListResp, error)
 	OperationLogClear(context.Context, *OperationLogClearReq) (*OperationLogClearResp, error)
+	// 字典
+	DictTypeList(context.Context, *DictTypeListReq) (*DictTypeListResp, error)
+	DictTypeCreate(context.Context, *DictTypeCreateReq) (*DictTypeCreateResp, error)
+	DictTypeUpdate(context.Context, *DictTypeUpdateReq) (*DictTypeUpdateResp, error)
+	DictTypeDelete(context.Context, *DictTypeDeleteReq) (*DictTypeDeleteResp, error)
+	DictItemList(context.Context, *DictItemListReq) (*DictItemListResp, error)
+	DictItemCreate(context.Context, *DictItemCreateReq) (*DictItemCreateResp, error)
+	DictItemUpdate(context.Context, *DictItemUpdateReq) (*DictItemUpdateResp, error)
+	DictItemDelete(context.Context, *DictItemDeleteReq) (*DictItemDeleteResp, error)
+	// 按编码批量取字典数据，页面渲染时用
+	DictData(context.Context, *DictDataReq) (*DictDataResp, error)
 	mustEmbedUnimplementedSystemServer()
 }
 
@@ -476,6 +597,33 @@ func (UnimplementedSystemServer) OperationLogList(context.Context, *OperationLog
 }
 func (UnimplementedSystemServer) OperationLogClear(context.Context, *OperationLogClearReq) (*OperationLogClearResp, error) {
 	return nil, status.Error(codes.Unimplemented, "method OperationLogClear not implemented")
+}
+func (UnimplementedSystemServer) DictTypeList(context.Context, *DictTypeListReq) (*DictTypeListResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method DictTypeList not implemented")
+}
+func (UnimplementedSystemServer) DictTypeCreate(context.Context, *DictTypeCreateReq) (*DictTypeCreateResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method DictTypeCreate not implemented")
+}
+func (UnimplementedSystemServer) DictTypeUpdate(context.Context, *DictTypeUpdateReq) (*DictTypeUpdateResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method DictTypeUpdate not implemented")
+}
+func (UnimplementedSystemServer) DictTypeDelete(context.Context, *DictTypeDeleteReq) (*DictTypeDeleteResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method DictTypeDelete not implemented")
+}
+func (UnimplementedSystemServer) DictItemList(context.Context, *DictItemListReq) (*DictItemListResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method DictItemList not implemented")
+}
+func (UnimplementedSystemServer) DictItemCreate(context.Context, *DictItemCreateReq) (*DictItemCreateResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method DictItemCreate not implemented")
+}
+func (UnimplementedSystemServer) DictItemUpdate(context.Context, *DictItemUpdateReq) (*DictItemUpdateResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method DictItemUpdate not implemented")
+}
+func (UnimplementedSystemServer) DictItemDelete(context.Context, *DictItemDeleteReq) (*DictItemDeleteResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method DictItemDelete not implemented")
+}
+func (UnimplementedSystemServer) DictData(context.Context, *DictDataReq) (*DictDataResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method DictData not implemented")
 }
 func (UnimplementedSystemServer) mustEmbedUnimplementedSystemServer() {}
 func (UnimplementedSystemServer) testEmbeddedByValue()                {}
@@ -966,6 +1114,168 @@ func _System_OperationLogClear_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _System_DictTypeList_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DictTypeListReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemServer).DictTypeList(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: System_DictTypeList_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemServer).DictTypeList(ctx, req.(*DictTypeListReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _System_DictTypeCreate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DictTypeCreateReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemServer).DictTypeCreate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: System_DictTypeCreate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemServer).DictTypeCreate(ctx, req.(*DictTypeCreateReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _System_DictTypeUpdate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DictTypeUpdateReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemServer).DictTypeUpdate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: System_DictTypeUpdate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemServer).DictTypeUpdate(ctx, req.(*DictTypeUpdateReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _System_DictTypeDelete_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DictTypeDeleteReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemServer).DictTypeDelete(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: System_DictTypeDelete_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemServer).DictTypeDelete(ctx, req.(*DictTypeDeleteReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _System_DictItemList_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DictItemListReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemServer).DictItemList(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: System_DictItemList_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemServer).DictItemList(ctx, req.(*DictItemListReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _System_DictItemCreate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DictItemCreateReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemServer).DictItemCreate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: System_DictItemCreate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemServer).DictItemCreate(ctx, req.(*DictItemCreateReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _System_DictItemUpdate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DictItemUpdateReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemServer).DictItemUpdate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: System_DictItemUpdate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemServer).DictItemUpdate(ctx, req.(*DictItemUpdateReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _System_DictItemDelete_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DictItemDeleteReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemServer).DictItemDelete(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: System_DictItemDelete_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemServer).DictItemDelete(ctx, req.(*DictItemDeleteReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _System_DictData_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DictDataReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemServer).DictData(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: System_DictData_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemServer).DictData(ctx, req.(*DictDataReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // System_ServiceDesc is the grpc.ServiceDesc for System service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1076,6 +1386,42 @@ var System_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "OperationLogClear",
 			Handler:    _System_OperationLogClear_Handler,
+		},
+		{
+			MethodName: "DictTypeList",
+			Handler:    _System_DictTypeList_Handler,
+		},
+		{
+			MethodName: "DictTypeCreate",
+			Handler:    _System_DictTypeCreate_Handler,
+		},
+		{
+			MethodName: "DictTypeUpdate",
+			Handler:    _System_DictTypeUpdate_Handler,
+		},
+		{
+			MethodName: "DictTypeDelete",
+			Handler:    _System_DictTypeDelete_Handler,
+		},
+		{
+			MethodName: "DictItemList",
+			Handler:    _System_DictItemList_Handler,
+		},
+		{
+			MethodName: "DictItemCreate",
+			Handler:    _System_DictItemCreate_Handler,
+		},
+		{
+			MethodName: "DictItemUpdate",
+			Handler:    _System_DictItemUpdate_Handler,
+		},
+		{
+			MethodName: "DictItemDelete",
+			Handler:    _System_DictItemDelete_Handler,
+		},
+		{
+			MethodName: "DictData",
+			Handler:    _System_DictData_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

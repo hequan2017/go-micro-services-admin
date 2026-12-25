@@ -158,3 +158,50 @@ func (s *SystemServer) OperationLogClear(ctx context.Context, in *pb.OperationLo
 	l := systemlogic.NewOperationLogClearLogic(ctx, s.svcCtx)
 	return l.OperationLogClear(in)
 }
+
+// 字典
+func (s *SystemServer) DictTypeList(ctx context.Context, in *pb.DictTypeListReq) (*pb.DictTypeListResp, error) {
+	l := systemlogic.NewDictTypeListLogic(ctx, s.svcCtx)
+	return l.DictTypeList(in)
+}
+
+func (s *SystemServer) DictTypeCreate(ctx context.Context, in *pb.DictTypeCreateReq) (*pb.DictTypeCreateResp, error) {
+	l := systemlogic.NewDictTypeCreateLogic(ctx, s.svcCtx)
+	return l.DictTypeCreate(in)
+}
+
+func (s *SystemServer) DictTypeUpdate(ctx context.Context, in *pb.DictTypeUpdateReq) (*pb.DictTypeUpdateResp, error) {
+	l := systemlogic.NewDictTypeUpdateLogic(ctx, s.svcCtx)
+	return l.DictTypeUpdate(in)
+}
+
+func (s *SystemServer) DictTypeDelete(ctx context.Context, in *pb.DictTypeDeleteReq) (*pb.DictTypeDeleteResp, error) {
+	l := systemlogic.NewDictTypeDeleteLogic(ctx, s.svcCtx)
+	return l.DictTypeDelete(in)
+}
+
+func (s *SystemServer) DictItemList(ctx context.Context, in *pb.DictItemListReq) (*pb.DictItemListResp, error) {
+	l := systemlogic.NewDictItemListLogic(ctx, s.svcCtx)
+	return l.DictItemList(in)
+}
+
+func (s *SystemServer) DictItemCreate(ctx context.Context, in *pb.DictItemCreateReq) (*pb.DictItemCreateResp, error) {
+	l := systemlogic.NewDictItemCreateLogic(ctx, s.svcCtx)
+	return l.DictItemCreate(in)
+}
+
+func (s *SystemServer) DictItemUpdate(ctx context.Context, in *pb.DictItemUpdateReq) (*pb.DictItemUpdateResp, error) {
+	l := systemlogic.NewDictItemUpdateLogic(ctx, s.svcCtx)
+	return l.DictItemUpdate(in)
+}
+
+func (s *SystemServer) DictItemDelete(ctx context.Context, in *pb.DictItemDeleteReq) (*pb.DictItemDeleteResp, error) {
+	l := systemlogic.NewDictItemDeleteLogic(ctx, s.svcCtx)
+	return l.DictItemDelete(in)
+}
+
+// 按编码批量取字典数据，页面渲染时用
+func (s *SystemServer) DictData(ctx context.Context, in *pb.DictDataReq) (*pb.DictDataResp, error) {
+	l := systemlogic.NewDictDataLogic(ctx, s.svcCtx)
+	return l.DictData(in)
+}

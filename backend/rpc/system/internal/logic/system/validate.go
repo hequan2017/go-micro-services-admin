@@ -2,6 +2,7 @@ package systemlogic
 
 import (
 	"context"
+	"errors"
 	"net/mail"
 	"regexp"
 	"slices"
@@ -26,6 +27,10 @@ var (
 	// 限成 ASCII 是因为 bcrypt 只取前 72 字节，中文这类多字节字符会被悄悄截掉；
 	// 这样前后端都按字符数计算长度，规则完全一致。
 	passwordPattern = regexp.MustCompile(`^[\x21-\x7E]{6,32}$`)
+	// 字典编码：小写字母开头，2 到 64 位小写字母、数字、下划线，例如 sys_user_status
+	dictCodePattern = regexp.MustCompile(`^[a-z][a-z0-9_]{1,63}$`)
+	// 字典键值：字母、数字、下划线、短横线、点、冒号，不能有空白。限成这些字符是因为它常被当作标识符用
+	dictValuePattern = regexp.MustCompile(`^[A-Za-z0-9_\-.:]{1,64}$`)
 )
 
 const (
@@ -43,6 +48,8 @@ const (
 	maxIconLength     = 64
 	// maxMenuDepth 是菜单树允许的最大层级，沿着上级往上找祖先时用来防止数据成环
 	maxMenuDepth = 32
+	// maxDictCodes 是取字典数据时一次最多能带多少个字典编码
+	maxDictCodes = 50
 )
 
 func validateUsername(username string) error {
@@ -115,6 +122,50 @@ func validatePermission(code string) error {
 		return errorx.Newf(errorx.CodeInvalidParam, "权限码格式不对，应形如 system:user:create")
 	}
 	return nil
+}
+
+func validateDictCode(code string) error {
+	if !dictCodePattern.MatchString(code) {
+		return errorx.New(errorx.CodeInvalidParam, "字典编码只能是小写字母开头的 2 到 64 位小写字母、数字或下划线")
+	}
+	return nil
+}
+
+// dictTagTypes 是字典项允许的标签样式，和前端 el-tag 的 type 一致；空字符串表示显示成普通文字
+var dictTagTypes = []string{"", "primary", "success", "info", "warning", "danger"}
+
+// validateDictItem 校验字典项的各个字段并去掉首尾空白，item 会被就地修改。
+func validateDictItem(item *model.DictItem) error {
+	label, err := validateName(item.Label, "显示名称")
+	if err != nil {
+		return err
+	}
+	item.Label = label
+
+	item.Value = strings.TrimSpace(item.Value)
+	if !dictValuePattern.MatchString(item.Value) {
+		return errorx.New(errorx.CodeInvalidParam, "键值只能是 1 到 64 位的字母、数字、下划线、短横线、点或冒号，不能有空格")
+	}
+	if !slices.Contains(dictTagTypes, item.TagType) {
+		return errorx.New(errorx.CodeInvalidParam, "标签样式只能是 primary、success、info、warning、danger，或者留空")
+	}
+	remark, err := validateOptionalText(item.Remark, "备注", maxRemarkLength)
+	if err != nil {
+		return err
+	}
+	item.Remark = remark
+	item.Status = normalizeStatus(item.Status)
+	return nil
+}
+
+// requireDictType 确认字典类型存在。不存在时返回参数错误，而不是"记录不存在"：
+// 多半是编码写错了，或者这个字典已经被别人删掉了。
+func requireDictType(ctx context.Context, svcCtx *svc.ServiceContext, code string) error {
+	_, err := svcCtx.DictTypes.FindByCode(ctx, code)
+	if errors.Is(err, errorx.ErrNotFound) {
+		return errorx.New(errorx.CodeInvalidParam, "字典不存在，请刷新后重试")
+	}
+	return err
 }
 
 // normalizeStatus 把状态归一到 1（启用）或 0（禁用），其它值都当作禁用。

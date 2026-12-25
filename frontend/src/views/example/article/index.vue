@@ -7,7 +7,7 @@ import { createArticle, deleteArticle, listArticles, updateArticle } from '@/api
 import { PERM } from '@/constants/perm'
 import { useList } from '@/composables/useList'
 import { useUserStore } from '@/stores/user'
-import { STATUS } from '@/types'
+import { DICT_CODE, STATUS } from '@/types'
 import type { Article, ArticleCreateReq, ArticleListReq, ArticleUpdateReq } from '@/types'
 import { formatDateTime } from '@/utils/format'
 import { confirmDelete, runAction } from '@/utils/feedback'
@@ -115,7 +115,12 @@ async function handleSubmit() {
       <el-table-column prop="title" label="标题" min-width="240" show-overflow-tooltip />
       <el-table-column label="状态" width="90" align="center">
         <template #default="{ row }">
-          <StatusTag :status="row.status" enabled-text="已发布" disabled-text="草稿" />
+          <StatusTag
+            :status="row.status"
+            enabled-text="已发布"
+            disabled-text="草稿"
+            :dict-code="DICT_CODE.articleStatus"
+          />
         </template>
       </el-table-column>
       <el-table-column label="创建时间" width="170">

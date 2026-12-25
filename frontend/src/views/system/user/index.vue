@@ -13,9 +13,10 @@ import {
   updateUser,
 } from '@/api/user'
 import { PERM } from '@/constants/perm'
+import { useDictOptions } from '@/composables/useDict'
 import { useList } from '@/composables/useList'
 import { useUserStore } from '@/stores/user'
-import { MAX_PAGE_SIZE, STATUS, SUPER_ADMIN_ROLE } from '@/types'
+import { DICT_CODE, MAX_PAGE_SIZE, STATUS, SUPER_ADMIN_ROLE } from '@/types'
 import type { Role, User, UserCreateReq, UserListReq, UserUpdateReq } from '@/types'
 import { formatDateTime } from '@/utils/format'
 import { confirmAction, confirmDelete, runAction } from '@/utils/feedback'
@@ -32,6 +33,12 @@ const { list, total, loading, page, pageSize, filters, load, search, resetFilter
   User,
   UserListReq
 >(listUsers, { keyword: '' })
+
+// 状态筛选项的名称取字典，字典里没有时用写死的"启用 / 禁用"
+const statusOptions = useDictOptions(DICT_CODE.userStatus, [
+  { label: '启用', value: STATUS.enabled },
+  { label: '禁用', value: STATUS.disabled },
+])
 
 // ---- 角色下拉 ----
 
@@ -232,8 +239,12 @@ async function handleSubmit() {
       </el-form-item>
       <el-form-item label="状态">
         <el-select v-model="filters.status" placeholder="全部" clearable style="width: 120px">
-          <el-option label="启用" :value="STATUS.enabled" />
-          <el-option label="禁用" :value="STATUS.disabled" />
+          <el-option
+            v-for="item in statusOptions"
+            :key="item.value"
+            :label="item.label"
+            :value="item.value"
+          />
         </el-select>
       </el-form-item>
       <el-form-item>

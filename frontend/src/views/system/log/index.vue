@@ -4,8 +4,9 @@ import { computed } from 'vue'
 
 import { clearLogs, listLogs } from '@/api/log'
 import { PERM } from '@/constants/perm'
+import { useDictOptions } from '@/composables/useDict'
 import { useList } from '@/composables/useList'
-import { LOG_RESULT, MODULE_LABEL } from '@/types'
+import { DICT_CODE, LOG_RESULT, MODULE_LABEL } from '@/types'
 import type { OperationLog } from '@/types'
 import { formatDateTime } from '@/utils/format'
 import { runAction } from '@/utils/feedback'
@@ -42,6 +43,16 @@ const moduleOptions = computed(() =>
   Object.entries(MODULE_LABEL).map(([value, label]) => ({ value, label })),
 )
 const moduleLabel = (code: string) => MODULE_LABEL[code] ?? code
+
+// 结果的名称取字典，管理员在字典管理里改了这里跟着变；字典里没有时用写死的"成功 / 失败"
+const RESULT_FALLBACK = [
+  { label: '成功', value: String(LOG_RESULT.success), tagType: 'success' },
+  { label: '失败', value: String(LOG_RESULT.failed), tagType: 'danger' },
+]
+const resultOptions = useDictOptions(DICT_CODE.operationResult, [
+  { label: '成功', value: LOG_RESULT.success },
+  { label: '失败', value: LOG_RESULT.failed },
+])
 
 const methodTagType = (method: string) => {
   if (method === 'POST') return 'primary'
@@ -104,8 +115,12 @@ async function handleClear() {
       </el-form-item>
       <el-form-item label="结果">
         <el-select v-model="filters.result" placeholder="全部" clearable style="width: 120px">
-          <el-option label="成功" :value="LOG_RESULT.success" />
-          <el-option label="失败" :value="LOG_RESULT.failed" />
+          <el-option
+            v-for="item in resultOptions"
+            :key="item.value"
+            :label="item.label"
+            :value="item.value"
+          />
         </el-select>
       </el-form-item>
       <el-form-item label="时间">
@@ -176,10 +191,19 @@ async function handleClear() {
       </el-table-column>
       <el-table-column label="结果" width="90" align="center">
         <template #default="{ row }">
-          <el-tag v-if="row.code === 0" type="success" size="small">成功</el-tag>
-          <el-tooltip v-else :content="row.message || '请求失败'" placement="top">
-            <el-tag type="danger" size="small">失败</el-tag>
+          <el-tooltip v-if="row.code !== 0" :content="row.message || '请求失败'" placement="top">
+            <DictTag
+              :code="DICT_CODE.operationResult"
+              :value="LOG_RESULT.failed"
+              :fallback="RESULT_FALLBACK"
+            />
           </el-tooltip>
+          <DictTag
+            v-else
+            :code="DICT_CODE.operationResult"
+            :value="LOG_RESULT.success"
+            :fallback="RESULT_FALLBACK"
+          />
         </template>
       </el-table-column>
       <el-table-column label="耗时" width="90" align="right">

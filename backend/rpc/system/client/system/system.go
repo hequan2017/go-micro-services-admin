@@ -16,6 +16,27 @@ import (
 type (
 	ChangePasswordReq      = pb.ChangePasswordReq
 	ChangePasswordResp     = pb.ChangePasswordResp
+	DictDataReq            = pb.DictDataReq
+	DictDataResp           = pb.DictDataResp
+	DictItem               = pb.DictItem
+	DictItemCreateReq      = pb.DictItemCreateReq
+	DictItemCreateResp     = pb.DictItemCreateResp
+	DictItemDeleteReq      = pb.DictItemDeleteReq
+	DictItemDeleteResp     = pb.DictItemDeleteResp
+	DictItemListReq        = pb.DictItemListReq
+	DictItemListResp       = pb.DictItemListResp
+	DictItemUpdateReq      = pb.DictItemUpdateReq
+	DictItemUpdateResp     = pb.DictItemUpdateResp
+	DictItems              = pb.DictItems
+	DictType               = pb.DictType
+	DictTypeCreateReq      = pb.DictTypeCreateReq
+	DictTypeCreateResp     = pb.DictTypeCreateResp
+	DictTypeDeleteReq      = pb.DictTypeDeleteReq
+	DictTypeDeleteResp     = pb.DictTypeDeleteResp
+	DictTypeListReq        = pb.DictTypeListReq
+	DictTypeListResp       = pb.DictTypeListResp
+	DictTypeUpdateReq      = pb.DictTypeUpdateReq
+	DictTypeUpdateResp     = pb.DictTypeUpdateResp
 	GetProfileReq          = pb.GetProfileReq
 	GetProfileResp         = pb.GetProfileResp
 	GetUserPermsReq        = pb.GetUserPermsReq
@@ -104,6 +125,17 @@ type (
 		OperationLogCreate(ctx context.Context, in *OperationLogCreateReq, opts ...grpc.CallOption) (*OperationLogCreateResp, error)
 		OperationLogList(ctx context.Context, in *OperationLogListReq, opts ...grpc.CallOption) (*OperationLogListResp, error)
 		OperationLogClear(ctx context.Context, in *OperationLogClearReq, opts ...grpc.CallOption) (*OperationLogClearResp, error)
+		// 字典
+		DictTypeList(ctx context.Context, in *DictTypeListReq, opts ...grpc.CallOption) (*DictTypeListResp, error)
+		DictTypeCreate(ctx context.Context, in *DictTypeCreateReq, opts ...grpc.CallOption) (*DictTypeCreateResp, error)
+		DictTypeUpdate(ctx context.Context, in *DictTypeUpdateReq, opts ...grpc.CallOption) (*DictTypeUpdateResp, error)
+		DictTypeDelete(ctx context.Context, in *DictTypeDeleteReq, opts ...grpc.CallOption) (*DictTypeDeleteResp, error)
+		DictItemList(ctx context.Context, in *DictItemListReq, opts ...grpc.CallOption) (*DictItemListResp, error)
+		DictItemCreate(ctx context.Context, in *DictItemCreateReq, opts ...grpc.CallOption) (*DictItemCreateResp, error)
+		DictItemUpdate(ctx context.Context, in *DictItemUpdateReq, opts ...grpc.CallOption) (*DictItemUpdateResp, error)
+		DictItemDelete(ctx context.Context, in *DictItemDeleteReq, opts ...grpc.CallOption) (*DictItemDeleteResp, error)
+		// 按编码批量取字典数据，页面渲染时用
+		DictData(ctx context.Context, in *DictDataReq, opts ...grpc.CallOption) (*DictDataResp, error)
 	}
 
 	defaultSystem struct {
@@ -251,4 +283,51 @@ func (m *defaultSystem) OperationLogList(ctx context.Context, in *OperationLogLi
 func (m *defaultSystem) OperationLogClear(ctx context.Context, in *OperationLogClearReq, opts ...grpc.CallOption) (*OperationLogClearResp, error) {
 	client := pb.NewSystemClient(m.cli.Conn())
 	return client.OperationLogClear(ctx, in, opts...)
+}
+
+// 字典
+func (m *defaultSystem) DictTypeList(ctx context.Context, in *DictTypeListReq, opts ...grpc.CallOption) (*DictTypeListResp, error) {
+	client := pb.NewSystemClient(m.cli.Conn())
+	return client.DictTypeList(ctx, in, opts...)
+}
+
+func (m *defaultSystem) DictTypeCreate(ctx context.Context, in *DictTypeCreateReq, opts ...grpc.CallOption) (*DictTypeCreateResp, error) {
+	client := pb.NewSystemClient(m.cli.Conn())
+	return client.DictTypeCreate(ctx, in, opts...)
+}
+
+func (m *defaultSystem) DictTypeUpdate(ctx context.Context, in *DictTypeUpdateReq, opts ...grpc.CallOption) (*DictTypeUpdateResp, error) {
+	client := pb.NewSystemClient(m.cli.Conn())
+	return client.DictTypeUpdate(ctx, in, opts...)
+}
+
+func (m *defaultSystem) DictTypeDelete(ctx context.Context, in *DictTypeDeleteReq, opts ...grpc.CallOption) (*DictTypeDeleteResp, error) {
+	client := pb.NewSystemClient(m.cli.Conn())
+	return client.DictTypeDelete(ctx, in, opts...)
+}
+
+func (m *defaultSystem) DictItemList(ctx context.Context, in *DictItemListReq, opts ...grpc.CallOption) (*DictItemListResp, error) {
+	client := pb.NewSystemClient(m.cli.Conn())
+	return client.DictItemList(ctx, in, opts...)
+}
+
+func (m *defaultSystem) DictItemCreate(ctx context.Context, in *DictItemCreateReq, opts ...grpc.CallOption) (*DictItemCreateResp, error) {
+	client := pb.NewSystemClient(m.cli.Conn())
+	return client.DictItemCreate(ctx, in, opts...)
+}
+
+func (m *defaultSystem) DictItemUpdate(ctx context.Context, in *DictItemUpdateReq, opts ...grpc.CallOption) (*DictItemUpdateResp, error) {
+	client := pb.NewSystemClient(m.cli.Conn())
+	return client.DictItemUpdate(ctx, in, opts...)
+}
+
+func (m *defaultSystem) DictItemDelete(ctx context.Context, in *DictItemDeleteReq, opts ...grpc.CallOption) (*DictItemDeleteResp, error) {
+	client := pb.NewSystemClient(m.cli.Conn())
+	return client.DictItemDelete(ctx, in, opts...)
+}
+
+// 按编码批量取字典数据，页面渲染时用
+func (m *defaultSystem) DictData(ctx context.Context, in *DictDataReq, opts ...grpc.CallOption) (*DictDataResp, error) {
+	client := pb.NewSystemClient(m.cli.Conn())
+	return client.DictData(ctx, in, opts...)
 }

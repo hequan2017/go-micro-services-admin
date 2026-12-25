@@ -339,6 +339,134 @@ message OperationLogClearResp {
   int64 deleted = 1;
 }
 
+// ==================== 字典 ====================
+
+// DictType 是一个字典类型：一组取值的集合，例如"用户状态"。页面按编码取用，编码创建后不能再改。
+message DictType {
+  uint64 id = 1;
+  string code = 2;
+  string name = 3;
+  // 1 启用，0 禁用。停用之后 DictData 不再返回它
+  uint32 status = 4;
+  string remark = 5;
+  // 这个类型下字典项的数量，只在列表里有
+  int64 item_count = 6;
+  // 秒级时间戳
+  int64 created_at = 7;
+  int64 updated_at = 8;
+}
+
+message DictTypeListReq {
+  // 字典名称 / 编码模糊匹配
+  string keyword = 1;
+  // 不传表示不过滤
+  optional uint32 status = 2;
+  int64 page = 3;
+  int64 page_size = 4;
+}
+message DictTypeListResp {
+  int64 total = 1;
+  repeated DictType list = 2;
+}
+
+message DictTypeCreateReq {
+  string code = 1;
+  string name = 2;
+  uint32 status = 3;
+  string remark = 4;
+}
+message DictTypeCreateResp {
+  uint64 id = 1;
+}
+
+// DictTypeUpdateReq 修改名称、状态、备注。编码不能改：页面靠它取字典数据。
+message DictTypeUpdateReq {
+  uint64 id = 1;
+  string name = 2;
+  uint32 status = 3;
+  string remark = 4;
+}
+message DictTypeUpdateResp {}
+
+// DictTypeDeleteReq 删除字典类型。下面还有字典项时不能删。
+message DictTypeDeleteReq {
+  uint64 id = 1;
+}
+message DictTypeDeleteResp {}
+
+// DictItem 是一个字典项：某个字典类型下的一个取值。
+message DictItem {
+  uint64 id = 1;
+  // 所属字典类型的编码
+  string type_code = 2;
+  // 显示的名称和实际存下来的值，例如显示"启用"，数据里存的是 1
+  string label = 3;
+  string value = 4;
+  // 标签样式：primary、success、info、warning、danger；空表示显示成普通文字
+  string tag_type = 5;
+  int64 sort = 6;
+  // 1 启用，0 禁用。停用之后 DictData 不再返回它
+  uint32 status = 7;
+  string remark = 8;
+  // 秒级时间戳
+  int64 created_at = 9;
+  int64 updated_at = 10;
+}
+
+// DictItemListReq 返回一个字典类型下的全部字典项，按排序值升序。字典项一般不多，不分页。
+message DictItemListReq {
+  string type_code = 1;
+}
+message DictItemListResp {
+  repeated DictItem list = 1;
+}
+
+message DictItemCreateReq {
+  string type_code = 1;
+  string label = 2;
+  string value = 3;
+  string tag_type = 4;
+  int64 sort = 5;
+  uint32 status = 6;
+  string remark = 7;
+}
+message DictItemCreateResp {
+  uint64 id = 1;
+}
+
+// DictItemUpdateReq 修改字典项。所属的字典类型不能改。
+message DictItemUpdateReq {
+  uint64 id = 1;
+  string label = 2;
+  string value = 3;
+  string tag_type = 4;
+  int64 sort = 5;
+  uint32 status = 6;
+  string remark = 7;
+}
+message DictItemUpdateResp {}
+
+message DictItemDeleteReq {
+  uint64 id = 1;
+}
+message DictItemDeleteResp {}
+
+// DictItems 是一个字典类型下的字典项列表，用在 DictDataResp 的映射里。
+message DictItems {
+  repeated DictItem list = 1;
+}
+
+// DictDataReq 页面渲染时用：按编码批量取字典数据。
+message DictDataReq {
+  // 字典编码，一次最多 50 个
+  repeated string codes = 1;
+}
+// DictDataResp 只包含启用的字典类型和启用的字典项；停用的、不认识的编码不在结果里。
+message DictDataResp {
+  // 字典编码到字典项列表的映射
+  map<string, DictItems> data = 1;
+}
+
 // ==================== 服务 ====================
 
 service System {
@@ -379,4 +507,16 @@ service System {
   rpc OperationLogCreate(OperationLogCreateReq) returns (OperationLogCreateResp);
   rpc OperationLogList(OperationLogListReq) returns (OperationLogListResp);
   rpc OperationLogClear(OperationLogClearReq) returns (OperationLogClearResp);
+
+  // 字典
+  rpc DictTypeList(DictTypeListReq) returns (DictTypeListResp);
+  rpc DictTypeCreate(DictTypeCreateReq) returns (DictTypeCreateResp);
+  rpc DictTypeUpdate(DictTypeUpdateReq) returns (DictTypeUpdateResp);
+  rpc DictTypeDelete(DictTypeDeleteReq) returns (DictTypeDeleteResp);
+  rpc DictItemList(DictItemListReq) returns (DictItemListResp);
+  rpc DictItemCreate(DictItemCreateReq) returns (DictItemCreateResp);
+  rpc DictItemUpdate(DictItemUpdateReq) returns (DictItemUpdateResp);
+  rpc DictItemDelete(DictItemDeleteReq) returns (DictItemDeleteResp);
+  // 按编码批量取字典数据，页面渲染时用
+  rpc DictData(DictDataReq) returns (DictDataResp);
 }

@@ -35,4 +35,11 @@ export const PERM = {
     list: 'system:log:list',
     clear: 'system:log:clear',
   },
+  // 字典类型和字典项共用这几组权限码
+  dict: {
+    list: 'system:dict:list',
+    create: 'system:dict:create',
+    update: 'system:dict:update',
+    delete: 'system:dict:delete',
+  },
 } as const

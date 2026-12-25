@@ -19,10 +19,13 @@ type ServiceContext struct {
 	Session *auth.Session
 	// Throttle 按用户名统计登录失败次数，失败太多次时暂时拒绝登录
 	Throttle *auth.LoginThrottle
-	// 下面四个是 system 服务独占的数据访问对象
+	// 下面几个是 system 服务独占的数据访问对象
 	Users *model.UserModel
 	Roles *model.RoleModel
 	Menus *model.MenuModel
+	// DictTypes、DictItems 是字典：类型和它下面的字典项
+	DictTypes *model.DictTypeModel
+	DictItems *model.DictItemModel
 	// OperationLogs 存操作日志。日志由 admin-api 收集后报过来
 	OperationLogs *model.OperationLogModel
 }
@@ -31,7 +34,8 @@ type ServiceContext struct {
 // 任何一步失败都会直接退出进程。
 func NewServiceContext(c config.Config) *ServiceContext {
 	// 先迁移被引用的表（roles、menus），再迁移带关联表的 users
-	db := database.MustConnect(c.DatabaseConf, &model.Role{}, &model.Menu{}, &model.User{}, &model.OperationLog{})
+	db := database.MustConnect(c.DatabaseConf,
+		&model.Role{}, &model.Menu{}, &model.User{}, &model.OperationLog{}, &model.DictType{}, &model.DictItem{})
 	logx.Must(model.Seed(db))
 
 	rds := redis.MustNewRedis(c.Cache)
@@ -43,6 +47,8 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		Users:         model.NewUserModel(db),
 		Roles:         model.NewRoleModel(db),
 		Menus:         model.NewMenuModel(db),
+		DictTypes:     model.NewDictTypeModel(db),
+		DictItems:     model.NewDictItemModel(db),
 		OperationLogs: model.NewOperationLogModel(db),
 	}
 }

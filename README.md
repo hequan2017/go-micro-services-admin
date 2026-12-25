@@ -1,7 +1,7 @@
 # go-micro-services-admin
 
 基于 **Vue 3 + Element Plus + go-zero** 的微服务后台模板：一个 REST 入口、两个 gRPC 服务，用 Nacos 做注册与发现，
-自带登录、RBAC（用户 / 角色 / 菜单）、按钮级权限、操作日志、个人中心、首页统计、健康检查，和一个可以照着复制的示例业务服务。
+自带登录、RBAC（用户 / 角色 / 菜单）、按钮级权限、操作日志、字典管理、个人中心、首页统计、健康检查，和一个可以照着复制的示例业务服务。
 
 克隆下来改几行配置就能跑：建库、建表、种子数据都在服务启动时自动完成。
 
@@ -112,7 +112,7 @@ go-micro-services-admin/
 │   │   └── result/               # 统一响应 {code, msg, data}
 │   ├── api/admin/                # REST 入口：admin.api、etc/、internal/{handler,logic,perm,svc,types}
 │   └── rpc/
-│       ├── system/               # 登录、用户、角色、菜单、操作日志
+│       ├── system/               # 登录、用户、角色、菜单、操作日志、字典
 │       └── example/              # 示例业务服务，新增微服务时照着它复制
 ├── frontend/                     # Vue 3 单页应用
 │   └── src/{api,components,composables,constants,directives,layouts,router,stores,styles,types,utils,views}
@@ -199,7 +199,7 @@ pnpm dev
 bash scripts/smoke.sh
 ```
 
-对着 admin-api 把健康检查、登录保护、权限、增删改查、个人中心、操作日志、错误码、登出失效走一遍，共 120 项，全部通过说明后端是好的。除了 `admin`，还会用内置的演示账号 `demo` 检查访客看不到操作日志。可以用 `BASE`、`ADMIN_USER`、`ADMIN_PASS` 覆盖默认值。
+对着 admin-api 把健康检查、登录保护、权限、增删改查、个人中心、操作日志、字典、错误码、登出失效走一遍，共 169 项，全部通过说明后端是好的。除了 `admin`，还会用内置的演示账号 `demo` 检查访客能取字典数据、但看不到也管不了操作日志和字典管理。可以用 `BASE`、`ADMIN_USER`、`ADMIN_PASS` 覆盖默认值。
 
 ### 5. 健康检查
 
@@ -219,7 +219,7 @@ cd backend
 go build ./... && go vet ./... && go test ./...
 ```
 
-单元测试不需要任何外部服务。数据层的测试（种子数据、超级管理员保护、状态字段、统计与个人资料、操作日志）需要真实的 MySQL，默认跳过。要跑的话把 `GOMS_TEST_DSN` 指向一个可以随便写的库：库名必须以 `goms_test_` 开头（测试会清空里面的表），库不存在会自动创建。
+单元测试不需要任何外部服务。数据层的测试（种子数据、超级管理员保护、状态字段、统计与个人资料、操作日志、字典）需要真实的 MySQL，默认跳过。要跑的话把 `GOMS_TEST_DSN` 指向一个可以随便写的库：库名必须以 `goms_test_` 开头（测试会清空里面的表），库不存在会自动创建。
 
 ```bash
 GOMS_TEST_DSN='root:pass@tcp(127.0.0.1:3306)/goms_test_system'  go test ./rpc/system/internal/model/...
@@ -291,6 +291,62 @@ if err := l.svcCtx.Checker.Assert(l.ctx, perm.UserCreate); err != nil {
 - **日志表需要清理**。`system.yaml` 里的 `OperationLogRetentionDays` 是保留天数（模板里是 90），启动后清理一次、之后每天清理一次，分批删除不锁表。不写或写 `0` 表示不自动清理，只能手动在页面上清。
 - **"清理日志"这个操作本身也会被记下来**，而且是在清理之后才写入的，所以查得到是谁在什么时候清过日志。这个操作需要 `system:log:clear` 权限。
 - **新加的页面超级管理员直接能看到**，别的角色要在角色管理里分配之后才看得到。操作日志默认只给超级管理员：种子数据不会把它分给"访客"角色。
+
+## 字典管理
+
+状态、类型这类枚举的显示名称和样式集中放在字典里维护，各个页面按**字典编码**取用，改一处全站生效。在"系统管理 → 字典管理"里，左边是字典类型，右边是选中类型的字典项：
+
+- **字典类型**：一组取值的集合，例如 `sys_user_status`（用户状态）。编码创建后不能改，页面靠它取数据；下面还有字典项时不能删除。
+- **字典项**：一个取值，包括显示名称（如"启用"）、键值（如 `1`，数据里实际存的值）、显示样式（`el-tag` 的类型，也可以是普通文字）、排序、状态。同一个字典里键值不能重复。
+
+内置了 5 个字典，分别用在对应的页面上：
+
+| 编码 | 名称 | 字典项 | 用在哪里 |
+| --- | --- | --- | --- |
+| `sys_normal_disable` | 通用启停 | 启用、禁用 | 各个管理页的状态标签 |
+| `sys_user_status` | 用户状态 | 启用、禁用 | 用户管理的状态筛选 |
+| `sys_menu_type` | 菜单类型 | 目录、菜单、按钮 | 菜单管理的"类型"列 |
+| `sys_operation_result` | 操作结果 | 成功、失败 | 操作日志的结果列和筛选 |
+| `sys_article_status` | 文章状态 | 已发布、草稿 | 文章管理的状态标签 |
+
+在页面里用字典：
+
+```vue
+<script setup lang="ts">
+import { useDict, useDictOptions } from '@/composables/useDict'
+import { DICT_CODE, STATUS } from '@/types'
+
+// 这个字典的全部字典项，取过一次之后走缓存
+const statusItems = useDict(DICT_CODE.userStatus)
+// 下拉框的选项（键值转成数字）；第二个参数是字典里没有时用的文案
+const statusOptions = useDictOptions(DICT_CODE.userStatus, [
+  { label: '启用', value: STATUS.enabled },
+  { label: '禁用', value: STATUS.disabled },
+])
+
+// 按键值找一项：找不到说明字典里没有这个值
+const statusLabel = (status: number) => statusItems.value.find((item) => item.value === String(status))?.label
+</script>
+
+<template>
+  <!-- fallback 是字典里没有时用的文案 -->
+  <DictTag
+    :code="DICT_CODE.userStatus"
+    :value="row.status"
+    :fallback="[{ label: '启用', value: '1', tagType: 'success' }]"
+  />
+  <el-select v-model="filters.status">
+    <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
+  </el-select>
+</template>
+```
+
+几个约定：
+
+- **取数据只要登录**。`GET /api/v1/dict/data?codes=a,b` 返回启用着的字典和字典项，所有登录用户都能调，因为任何页面渲染时都要用。管理类的接口需要 `system:dict:list / create / update / delete`，字典类型和字典项共用这四个权限码。
+- **字典缺失时有兜底**。字典被停用、被删掉或者还没建时，`useDict` 得到空数组，页面用 `fallback` 里写死的文案（`StatusTag` 组件内置了"启用 / 禁用"）。所以删掉一个字典不会让页面空掉，只是不再跟着字典变。
+- **前端有缓存**。字典取到之后整个登录期间放在内存里（`stores/dict.ts`），不再重复请求；在字典管理里改了会自动丢掉对应的缓存，别的页面下次进入时取到新的，已经打开的页面要刷新之后才会变。
+- **已有部署升级**：内置字典在下次启动时自动写入（字典表是空的就写），"字典管理"菜单和三个按钮权限要在菜单管理里手动加，组件路径填 `system/dict/index`，权限码填 `system:dict:list`。
 
 ## 个人中心与首页
 

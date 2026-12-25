@@ -36,6 +36,14 @@ const (
 	OperationLogClear = "system:log:clear"
 )
 
+// 字典管理。字典类型和字典项共用这几组权限码；取字典数据（/dict/data）所有登录用户都可以，不在这里
+const (
+	DictList   = "system:dict:list"
+	DictCreate = "system:dict:create"
+	DictUpdate = "system:dict:update"
+	DictDelete = "system:dict:delete"
+)
+
 // 示例：文章管理
 const (
 	ArticleList   = "example:article:list"
