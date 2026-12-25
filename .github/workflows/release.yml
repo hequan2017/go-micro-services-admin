@@ -59,18 +59,15 @@ jobs:
         run: |
           set -euo pipefail
           go version
-          unformatted=$(gofmt -l .)
-          if [ -n "$unformatted" ]; then
-            echo "下面这些文件没有用 gofmt 格式化："
-            echo "$unformatted"
-            exit 1
-          fi
-          go mod tidy -diff
-          go build ./...
-          go vet ./...
-          GOMS_TEST_DSN="$GOMS_TEST_SYSTEM_DSN"  go test ./rpc/system/... -count=1
-          GOMS_TEST_DSN="$GOMS_TEST_EXAMPLE_DSN" go test ./rpc/example/... -count=1
-          go test ./common/... ./api/... -count=1
+          # ci-run.sh 在命令失败时把输出里出错的部分贴成注解，不打开日志也能看到是哪条测试失败了
+          ci() { bash "$GITHUB_WORKSPACE/scripts/ci-run.sh" "$@"; }
+          ci "gofmt" bash -c 'out=$(gofmt -l .); if [ -n "$out" ]; then echo "下面这些文件没有用 gofmt 格式化："; echo "$out"; exit 1; fi'
+          ci "go mod tidy" go mod tidy -diff
+          ci "go build" go build ./...
+          ci "go vet" go vet ./...
+          GOMS_TEST_DSN="$GOMS_TEST_SYSTEM_DSN"  ci "go test ./rpc/system/..."  go test ./rpc/system/... -count=1
+          GOMS_TEST_DSN="$GOMS_TEST_EXAMPLE_DSN" ci "go test ./rpc/example/..." go test ./rpc/example/... -count=1
+          ci "go test ./common/... ./api/..." go test ./common/... ./api/... -count=1
 
       # pnpm 要在 setup-node 之前装，顺序照 pnpm 的官方文档
       - uses: pnpm/action-setup@v6
@@ -90,8 +87,9 @@ jobs:
           set -euo pipefail
           node -v
           pnpm -v
-          pnpm install --frozen-lockfile
-          pnpm build
+          ci() { bash "$GITHUB_WORKSPACE/scripts/ci-run.sh" "$@"; }
+          ci "pnpm install" pnpm install --frozen-lockfile
+          ci "pnpm build" pnpm build
 
   release:
     name: Release

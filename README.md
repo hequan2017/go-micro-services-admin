@@ -120,7 +120,9 @@ go-micro-services-admin/
 ├── deploy/
 │   ├── docker-compose.yml        # MySQL + Redis + Nacos
 │   └── .env.example
-├── scripts/smoke.sh              # 后端冒烟测试
+├── scripts/
+│   ├── ci-run.sh                 # Actions 里跑检查命令用：失败时把出错的部分贴成注解
+│   └── smoke.sh                  # 后端冒烟测试
 ├── CHANGELOG.md                  # 更新日志，Release 的发布说明取自这里
 └── README.md
 ```

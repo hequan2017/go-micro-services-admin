@@ -27,7 +27,9 @@ func TestOperationLog(t *testing.T) {
 	// 空的这一批什么都不做，也不报错
 	insert()
 
-	base := time.Date(2026, 12, 25, 10, 0, 0, 0, time.Local)
+	// 基准时间跟着当前时间走，取两小时前。下面有一条日志不带时间，会按真实的当前时间填上，清理时它必须还在。
+	// 不能写死成一个钟点：那要看跑测试时几点、在哪个时区，比如基准是 10 点而现在是凌晨，分界点就会落到那条日志后面
+	base := time.Now().Add(-2 * time.Hour).Truncate(time.Second)
 	yes, no := true, false
 	insert(
 		&OperationLog{UserID: 1, Username: "admin", Module: "user", Name: "新增用户", Method: "post",

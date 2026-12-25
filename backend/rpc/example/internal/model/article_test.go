@@ -36,6 +36,12 @@ func newTestDB(t *testing.T) *gorm.DB {
 	if err := db.AutoMigrate(&Article{}); err != nil {
 		t.Fatalf("重建表结构失败: %v", err)
 	}
+	// 每个测试都自己开一个连接池，用完就关，免得连接越积越多
+	t.Cleanup(func() {
+		if pool, err := db.DB(); err == nil {
+			pool.Close()
+		}
+	})
 	return db
 }
 
