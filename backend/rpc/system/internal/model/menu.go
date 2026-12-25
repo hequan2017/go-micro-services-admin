@@ -62,6 +62,14 @@ func (m *MenuModel) FindAll(ctx context.Context) ([]*Menu, error) {
 	return menus, errorx.Wrap(err)
 }
 
+// FindEnabled 返回全部处于显示状态的菜单（含按钮），按 sort、id 升序。
+// 超级管理员的侧边栏用它：不经过角色绑定，所有没被隐藏的页面都能看到。
+func (m *MenuModel) FindEnabled(ctx context.Context) ([]*Menu, error) {
+	var menus []*Menu
+	err := m.db.WithContext(ctx).Where("status = ?", StatusEnabled).Order("sort ASC, id ASC").Find(&menus).Error
+	return menus, errorx.Wrap(err)
+}
+
 // FindById 按 ID 查询，不存在时返回 errorx.ErrNotFound。
 func (m *MenuModel) FindById(ctx context.Context, id uint64) (*Menu, error) {
 	var menu Menu

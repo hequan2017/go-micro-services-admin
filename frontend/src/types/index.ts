@@ -226,3 +226,55 @@ export interface ArticleCreateReq {
 }
 
 export type ArticleUpdateReq = ArticleCreateReq & { id: number }
+
+// ---------------- 操作日志 ----------------
+
+/** 一条操作日志：谁在什么时候做了什么、结果如何 */
+export interface OperationLog {
+  id: number
+  /** 登录失败时为 0 */
+  userId: number
+  username: string
+  /** 模块编码，例如 user；中文名称见 MODULE_LABEL */
+  module: string
+  /** 操作的中文名称，例如 新增用户 */
+  name: string
+  method: string
+  path: string
+  /** 脱敏后的请求参数，JSON 文本 */
+  params: string
+  statusCode: number
+  /** 业务码，0 表示成功 */
+  code: number
+  /** 失败原因 */
+  message: string
+  clientIp: string
+  userAgent: string
+  /** 耗时，毫秒 */
+  durationMs: number
+  /** 秒级时间戳 */
+  createdAt: number
+}
+
+/** 筛选结果：只看成功的，或只看失败的 */
+export const LOG_RESULT = { success: 1, failed: 2 } as const
+
+export type OperationLogListReq = PageReq & {
+  /** 用户名模糊匹配 */
+  keyword?: string
+  module?: string
+  result?: number
+  /** 秒级时间戳 */
+  startTime?: number
+  endTime?: number
+}
+
+/** 模块编码对应的中文名称，和后端 common/oplog/routes.go 里的模块一致 */
+export const MODULE_LABEL: Record<string, string> = {
+  auth: '认证',
+  user: '用户',
+  role: '角色',
+  menu: '菜单',
+  article: '文章',
+  log: '操作日志',
+}

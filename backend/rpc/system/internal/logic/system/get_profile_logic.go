@@ -31,11 +31,20 @@ func (l *GetProfileLogic) GetProfile(in *pb.GetProfileReq) (*pb.GetProfileResp, 
 		return nil, err
 	}
 
-	menus, err := l.svcCtx.Menus.FindByUser(l.ctx, in.UserId)
+	perms, isSuperAdmin, err := loadPerms(l.ctx, l.svcCtx, user)
 	if err != nil {
 		return nil, err
 	}
-	perms, isSuperAdmin, err := loadPerms(l.ctx, l.svcCtx, user)
+
+	var menus []*model.Menu
+	if isSuperAdmin {
+		// 超级管理员不受权限码限制，菜单也应该是全的。否则在菜单管理里新加一个页面之后，
+		// 得先把它分配给"超级管理员"角色，自己才能在侧边栏里看到它。
+		// 被隐藏（status = 0）的菜单照旧不显示，那是管理员明确不想看到的
+		menus, err = l.svcCtx.Menus.FindEnabled(l.ctx)
+	} else {
+		menus, err = l.svcCtx.Menus.FindByUser(l.ctx, in.UserId)
+	}
 	if err != nil {
 		return nil, err
 	}

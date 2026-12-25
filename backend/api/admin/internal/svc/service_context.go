@@ -10,6 +10,7 @@ import (
 	"github.com/hequan2017/go-micro-services-admin/common/auth"
 	"github.com/hequan2017/go-micro-services-admin/common/interceptor"
 	"github.com/hequan2017/go-micro-services-admin/common/middleware"
+	"github.com/hequan2017/go-micro-services-admin/common/oplog"
 	example "github.com/hequan2017/go-micro-services-admin/rpc/example/client/example"
 	system "github.com/hequan2017/go-micro-services-admin/rpc/system/client/system"
 
@@ -37,6 +38,8 @@ type ServiceContext struct {
 	Example example.Example
 	// Conns 是到两个 RPC 服务的底层连接，就绪检查（/readyz）时看它们的连接状态
 	Conns map[string]*grpc.ClientConn
+	// OpLog 收集操作日志，在 admin.go 里用 server.Use 注册成全局中间件
+	OpLog *oplog.Recorder
 }
 
 // NewServiceContext 初始化依赖。
@@ -78,6 +81,8 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		System:  systemRpc,
 		Example: exampleRpc,
 		Conns:   conns,
+		// 操作日志交给 system.rpc 落库；后台发送，攒满一批或每隔一秒发一次
+		OpLog: oplog.NewRecorder(oplogSink{systemRpc}),
 	}
 }
 

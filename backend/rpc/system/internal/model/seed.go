@@ -2,6 +2,7 @@ package model
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/hequan2017/go-micro-services-admin/common/auth"
@@ -66,9 +67,9 @@ func seed(db *gorm.DB) error {
 		} else if err := tx.Order("sort ASC, id ASC").Find(&all).Error; err != nil {
 			return err
 		} else {
-			for _, menu := range all {
-				if menu.Type != MenuTypeButton {
-					navigable = append(navigable, menu)
+			for i := range all {
+				if isOpenToViewer(&all[i]) {
+					navigable = append(navigable, all[i])
 				}
 			}
 		}
@@ -95,7 +96,7 @@ func seed(db *gorm.DB) error {
 			return err
 		}
 
-		// 超级管理员绑定全部菜单，访客只绑定目录和菜单，没有按钮。
+		// 超级管理员绑定全部菜单，访客只绑定目录和菜单，没有按钮，也不包括只有管理员才看的页面。
 		// 只给这次新建的角色绑定，表里原有的角色保留它自己的菜单配置。
 		if adminCreated {
 			if err := tx.Model(adminRole).Association("Menus").Replace(&all); err != nil {
@@ -131,6 +132,25 @@ type menuSeed struct {
 	buttons [][2]string
 	// children 是子菜单
 	children []*menuSeed
+}
+
+// adminOnlyPermissions 列出只有管理员才该看到的页面：权限码以这些开头的菜单不会分给访客角色。
+// 例如操作日志，里面有所有用户的操作记录和登录 IP。
+//
+// 按权限码判断，而不是在下面的种子数据上打标记：菜单已经在表里时，初始化拿不到种子数据上的标记。
+var adminOnlyPermissions = []string{"system:log:"}
+
+// isOpenToViewer 判断一个菜单要不要分给访客角色：目录和菜单才算，按钮不算，只有管理员才看的页面也不算。
+func isOpenToViewer(menu *Menu) bool {
+	if menu.Type == MenuTypeButton {
+		return false
+	}
+	for _, prefix := range adminOnlyPermissions {
+		if strings.HasPrefix(menu.Permission, prefix) {
+			return false
+		}
+	}
+	return true
 }
 
 // menuTree 是初始菜单。顶级菜单的 path 是绝对路径（如 /system），
@@ -172,6 +192,14 @@ var menuTree = []*menuSeed{
 					{"删除菜单", "system:menu:delete"},
 				},
 			},
+			{
+				// 日志里有所有用户的操作记录和登录 IP，只给管理员看，见 adminOnlyPermissions
+				menu: Menu{Name: "操作日志", Path: "log", Component: "system/log/index", Type: MenuTypeMenu,
+					Permission: "system:log:list", Icon: "List"},
+				buttons: [][2]string{
+					{"清理日志", "system:log:clear"},
+				},
+			},
 		},
 	},
 	{
@@ -201,7 +229,7 @@ func insertMenuSeed(tx *gorm.DB, seed *menuSeed, parentID uint64, sort int64, al
 		return err
 	}
 	*all = append(*all, menu)
-	if menu.Type != MenuTypeButton {
+	if isOpenToViewer(&menu) {
 		*navigable = append(*navigable, menu)
 	}
 

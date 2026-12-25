@@ -1,7 +1,7 @@
 # go-micro-services-admin
 
 基于 **Vue 3 + Element Plus + go-zero** 的微服务后台模板：一个 REST 入口、两个 gRPC 服务，用 Nacos 做注册与发现，
-自带登录、RBAC（用户 / 角色 / 菜单）、按钮级权限、个人中心、首页统计、健康检查，和一个可以照着复制的示例业务服务。
+自带登录、RBAC（用户 / 角色 / 菜单）、按钮级权限、操作日志、个人中心、首页统计、健康检查，和一个可以照着复制的示例业务服务。
 
 克隆下来改几行配置就能跑：建库、建表、种子数据都在服务启动时自动完成。
 
@@ -107,11 +107,12 @@ go-micro-services-admin/
 │   │   ├── jwtx/                 # JWT 签发与解析
 │   │   ├── logmask/              # 日志脱敏（密码、token、带账号的地址）
 │   │   ├── middleware/           # Auth 中间件：JWT + Redis 会话
+│   │   ├── oplog/                # 操作日志的收集：中间件、参数脱敏、后台攒批发送
 │   │   ├── registry/             # Nacos 注册与发现
 │   │   └── result/               # 统一响应 {code, msg, data}
 │   ├── api/admin/                # REST 入口：admin.api、etc/、internal/{handler,logic,perm,svc,types}
 │   └── rpc/
-│       ├── system/               # 登录、用户、角色、菜单
+│       ├── system/               # 登录、用户、角色、菜单、操作日志
 │       └── example/              # 示例业务服务，新增微服务时照着它复制
 ├── frontend/                     # Vue 3 单页应用
 │   └── src/{api,components,composables,constants,directives,layouts,router,stores,styles,types,utils,views}
@@ -194,7 +195,7 @@ pnpm dev
 bash scripts/smoke.sh
 ```
 
-对着 admin-api 把健康检查、登录保护、权限、增删改查、个人中心、错误码、登出失效走一遍，91 项全部通过说明后端是好的。可以用 `BASE`、`ADMIN_USER`、`ADMIN_PASS` 覆盖默认值。
+对着 admin-api 把健康检查、登录保护、权限、增删改查、个人中心、操作日志、错误码、登出失效走一遍，115 项全部通过说明后端是好的。可以用 `BASE`、`ADMIN_USER`、`ADMIN_PASS` 覆盖默认值。
 
 ### 5. 健康检查
 
@@ -214,7 +215,7 @@ cd backend
 go build ./... && go vet ./... && go test ./...
 ```
 
-单元测试不需要任何外部服务。数据层的测试（种子数据、超级管理员保护、状态字段、统计与个人资料）需要真实的 MySQL，默认跳过。要跑的话把 `GOMS_TEST_DSN` 指向一个可以随便写的库：库名必须以 `goms_test_` 开头（测试会清空里面的表），库不存在会自动创建。
+单元测试不需要任何外部服务。数据层的测试（种子数据、超级管理员保护、状态字段、统计与个人资料、操作日志）需要真实的 MySQL，默认跳过。要跑的话把 `GOMS_TEST_DSN` 指向一个可以随便写的库：库名必须以 `goms_test_` 开头（测试会清空里面的表），库不存在会自动创建。
 
 ```bash
 GOMS_TEST_DSN='root:pass@tcp(127.0.0.1:3306)/goms_test_system'  go test ./rpc/system/internal/model/...
@@ -231,7 +232,7 @@ GOMS_TEST_DSN='root:pass@tcp(127.0.0.1:3306)/goms_test_example' go test ./rpc/ex
 - **权限码挂在菜单上**，形如 `system:user:create`。目录通常没有权限码，菜单可以有一个"查看"权限码，按钮必须有自己的权限码。
 - 按钮被**禁用**后，它代表的权限码不再授予任何人；目录和菜单的"隐藏"只影响侧边栏显示。
 - 角色绑定一组菜单；用户拥有若干角色，权限取并集。
-- 编码为 `admin` 的角色是内置的超级管理员，不受权限码限制，也不能删除。
+- 编码为 `admin` 的角色是内置的超级管理员，不受权限码限制，也不能删除。超级管理员的侧边栏能看到所有没被隐藏的页面，不需要给它分配菜单；别的角色要看到哪个页面，仍然要把菜单分配给它。
 - **超级管理员这条线只有超级管理员自己能碰**：分配超级管理员角色、修改超级管理员的资料和密码、启停或删除超级管理员，都要求操作者本身就是超级管理员。所以只有"用户管理"权限的人没法把自己提成超级管理员。系统也始终会保留至少一个启用的超级管理员。
 
 后端每个接口在 logic 里声明自己需要的权限码：
@@ -250,11 +251,14 @@ if err := l.svcCtx.Checker.Assert(l.ctx, perm.UserCreate); err != nil {
 
 前端的隐藏只是为了体验，**真正的校验在后端**。
 
-新增一个受权限控制的接口时，有三处要一起改：
+新增一个受权限控制的接口时，有四处要一起改：
 
 1. `backend/api/admin/internal/perm/perm.go` 里加权限码常量；
-2. 数据库里加一个"按钮"类型的菜单（在菜单管理页面操作，或写进 `rpc/system/internal/model/seed.go`），再分配给角色；
-3. `frontend/src/constants/perm.ts` 里加上同一个权限码。
+2. 数据库里加一个"按钮"类型的菜单（在菜单管理页面操作，或写进 `rpc/system/internal/model/seed.go`），再分配给需要的角色；
+3. `frontend/src/constants/perm.ts` 里加上同一个权限码；
+4. `backend/common/oplog/routes.go` 里写上它的中文名称。不写也会记进操作日志，只是名称显示成"方法 + 路径"。
+
+种子数据只在菜单表为空时写入，所以模板后来新增的菜单不会自动出现在已有的库里，要到菜单管理里手动加一次。
 
 权限数据在 Redis 里缓存 10 分钟。用户的角色变化时清掉这个用户的缓存；角色或菜单变化时让全部缓存失效，都是立即生效。
 
@@ -268,6 +272,19 @@ if err := l.svcCtx.Checker.Assert(l.ctx, perm.UserCreate); err != nil {
 - 登录成功后清零。
 
 要立即解锁，删掉 Redis 里的 `goms:auth:loginfail:<用户名>`（小写）。
+
+## 操作日志
+
+每一个会改动数据的请求（`POST` / `PUT` / `DELETE` / `PATCH`）都会被记一条：谁、什么时候、做了什么、结果如何。登录成功和登录失败也会记。在"系统管理 → 操作日志"里可以按用户、模块、结果、时间筛选，展开一行能看到请求参数、失败原因和浏览器标识，还能清理多少天之前的日志。
+
+几个设计上的取舍，改动之前先了解一下：
+
+- **异步写入，不拖慢请求**。admin-api 用一个全局中间件收集（`common/oplog`），在内存里攒成一批，交给 system.rpc 落库。队列满了或者落库失败只丢弃并打错误日志，不会重试，也不会影响业务请求。所以日志最多晚一两秒才出现。
+- **密码不会进日志**。请求参数里名字带 `password`、`secret`、`token` 等字样的字段一律换成 `***`；超过 64KB 的请求体不记参数。
+- **有几种请求故意不记**：查询（`GET`）；没通过登录校验的请求；连用户名都没带的登录请求；账号锁定之后的尝试（返回 429）。后面三种谁都能不登录就发出来，记下来等于开了一个不登录也能往日志表里写数据的口子。
+- **日志表需要清理**。`system.yaml` 里的 `OperationLogRetentionDays` 是保留天数（模板里是 90），启动后清理一次、之后每天清理一次，分批删除不锁表。不写或写 `0` 表示不自动清理，只能手动在页面上清。
+- **"清理日志"这个操作本身也会被记下来**，而且是在清理之后才写入的，所以查得到是谁在什么时候清过日志。这个操作需要 `system:log:clear` 权限。
+- **新加的页面超级管理员直接能看到**，别的角色要在角色管理里分配之后才看得到。操作日志默认只给超级管理员：种子数据不会把它分给"访客"角色。
 
 ## 个人中心与首页
 
@@ -310,7 +327,7 @@ if err := l.svcCtx.Checker.Assert(l.ctx, perm.UserCreate); err != nil {
 
    goctl 不会覆盖已有的文件，只生成新接口的 handler、logic 和 `types.go`。它还会顺手生成一个空的 `internal/middleware/auth_middleware.go`，项目用的是 `common/middleware` 里的实现，把它删掉即可。logic 里记得调用 `Checker.Assert`。
 
-6. **在菜单管理里加一个菜单**，"组件路径"填 `src/views` 下对应的文件（例如 `order/list/index`），前端会按菜单自动注册路由；再给它分配"查看"按钮和权限码。
+6. **在菜单管理里加一个菜单**，"组件路径"填 `src/views` 下对应的文件（例如 `order/list/index`），前端会按菜单自动注册路由；再给它分配"查看"按钮和权限码。超级管理员不用分配就能看到，其它角色要分配之后才能看到。
 
 ## 配置说明
 
@@ -327,6 +344,8 @@ if err := l.svcCtx.Checker.Assert(l.ctx, perm.UserCreate); err != nil {
 几个常用的配置项：
 
 - **`Auth.AccessSecret` / `Auth.AccessExpire`**：JWT 的签名密钥和有效期（秒），默认 24 小时。
+- **`OperationLogRetentionDays`**（`system.yaml`）：操作日志保留多少天，不写或写 `0` 表示不自动清理。
+- **新增配置项要标成可选**：go-zero 要求配置文件里出现每一个字段，不加 `json:",optional"`（或 `json:",default=..."`）的话，已有的部署用原来的配置文件就启动不了。
 - **`Nacos.Enabled`**：设为 `false` 时 RPC 服务不注册，admin-api 只能用 yaml 里的 `Endpoints` 直连，适合没有 Nacos 的环境。
 - **`Nacos.Ip`**：注册到 Nacos 的 IP。机器上有多个网卡（VPN、虚拟网卡）时自动取到的可能不对，这时显式写上局域网 IP。
 - **`Nacos` 的账号密码不会出现在日志里**：连接目标只有服务名，账号密码留在进程内存里，见 `common/registry`。

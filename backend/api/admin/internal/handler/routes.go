@@ -10,6 +10,7 @@ import (
 	dashboard "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/dashboard"
 	example "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/example"
 	health "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/health"
+	log "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/log"
 	menu "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/menu"
 	role "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/role"
 	user "github.com/hequan2017/go-micro-services-admin/api/admin/internal/handler/user"
@@ -133,6 +134,27 @@ func RegisterHandlers(server *rest.Server, serverCtx *svc.ServiceContext) {
 				Handler: health.ReadyzHandler(serverCtx),
 			},
 		},
+	)
+
+	server.AddRoutes(
+		rest.WithMiddlewares(
+			[]rest.Middleware{serverCtx.Auth},
+			[]rest.Route{
+				{
+					// 操作日志列表
+					Method:  http.MethodGet,
+					Path:    "/logs",
+					Handler: log.OperationLogListHandler(serverCtx),
+				},
+				{
+					// 清理操作日志
+					Method:  http.MethodDelete,
+					Path:    "/logs",
+					Handler: log.OperationLogClearHandler(serverCtx),
+				},
+			}...,
+		),
+		rest.WithPrefix("/api/v1"),
 	)
 
 	server.AddRoutes(

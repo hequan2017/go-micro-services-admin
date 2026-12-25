@@ -126,6 +126,46 @@ type MenuUpdateReq struct {
 	Status     uint32 `json:"status,optional,default=1"` // 1 显示，0 隐藏；不传默认显示
 }
 
+type OperationLog struct {
+	Id         uint64 `json:"id"`
+	UserId     uint64 `json:"userId"` // 登录失败时为 0
+	Username   string `json:"username"`
+	Module     string `json:"module"` // 模块编码，例如 user
+	Name       string `json:"name"`   // 操作的中文名称，例如 新增用户
+	Method     string `json:"method"`
+	Path       string `json:"path"`
+	Params     string `json:"params"` // 脱敏后的请求参数，JSON 文本
+	StatusCode int    `json:"statusCode"`
+	Code       int    `json:"code"`    // 业务码，0 表示成功
+	Message    string `json:"message"` // 失败原因
+	ClientIp   string `json:"clientIp"`
+	UserAgent  string `json:"userAgent"`
+	DurationMs int64  `json:"durationMs"` // 耗时，毫秒
+	CreatedAt  int64  `json:"createdAt"`  // 秒级时间戳
+}
+
+type OperationLogClearReq struct {
+	Before int64 `json:"before"` // 删除这个时间（秒级时间戳）之前的
+}
+
+type OperationLogClearResp struct {
+	Deleted int64 `json:"deleted"` // 删掉的条数
+}
+
+type OperationLogListReq struct {
+	PageReq
+	Keyword   string `form:"keyword,optional"`   // 用户名模糊匹配
+	Module    string `form:"module,optional"`    // 不传表示不限
+	Result    int32  `form:"result,optional"`    // 1 只看成功的，2 只看失败的；不传表示不限
+	StartTime int64  `form:"startTime,optional"` // 秒级时间戳，不传表示不限
+	EndTime   int64  `form:"endTime,optional"`
+}
+
+type OperationLogListResp struct {
+	Total int64          `json:"total"`
+	List  []OperationLog `json:"list"`
+}
+
 type PageReq struct {
 	Page     int64 `form:"page,default=1"`
 	PageSize int64 `form:"pageSize,default=10"`

@@ -19,27 +19,30 @@ type ServiceContext struct {
 	Session *auth.Session
 	// Throttle 按用户名统计登录失败次数，失败太多次时暂时拒绝登录
 	Throttle *auth.LoginThrottle
-	// 下面三个是 system 服务独占的数据访问对象
+	// 下面四个是 system 服务独占的数据访问对象
 	Users *model.UserModel
 	Roles *model.RoleModel
 	Menus *model.MenuModel
+	// OperationLogs 存操作日志。日志由 admin-api 收集后报过来
+	OperationLogs *model.OperationLogModel
 }
 
 // NewServiceContext 初始化依赖：连库、迁移表结构、写入种子数据、连接 Redis。
 // 任何一步失败都会直接退出进程。
 func NewServiceContext(c config.Config) *ServiceContext {
 	// 先迁移被引用的表（roles、menus），再迁移带关联表的 users
-	db := database.MustConnect(c.DatabaseConf, &model.Role{}, &model.Menu{}, &model.User{})
+	db := database.MustConnect(c.DatabaseConf, &model.Role{}, &model.Menu{}, &model.User{}, &model.OperationLog{})
 	logx.Must(model.Seed(db))
 
 	rds := redis.MustNewRedis(c.Cache)
 	return &ServiceContext{
-		Config:   c,
-		Redis:    rds,
-		Session:  auth.NewSession(rds),
-		Throttle: auth.NewLoginThrottle(rds),
-		Users:    model.NewUserModel(db),
-		Roles:    model.NewRoleModel(db),
-		Menus:    model.NewMenuModel(db),
+		Config:        c,
+		Redis:         rds,
+		Session:       auth.NewSession(rds),
+		Throttle:      auth.NewLoginThrottle(rds),
+		Users:         model.NewUserModel(db),
+		Roles:         model.NewRoleModel(db),
+		Menus:         model.NewMenuModel(db),
+		OperationLogs: model.NewOperationLogModel(db),
 	}
 }

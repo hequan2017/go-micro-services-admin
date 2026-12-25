@@ -9,6 +9,7 @@ import (
 	"github.com/hequan2017/go-micro-services-admin/common/ctxdata"
 	"github.com/hequan2017/go-micro-services-admin/common/errorx"
 	"github.com/hequan2017/go-micro-services-admin/common/jwtx"
+	"github.com/hequan2017/go-micro-services-admin/common/oplog"
 
 	"github.com/zeromicro/go-zero/rest/httpx"
 )
@@ -47,6 +48,10 @@ func (m *Auth) Handle(next http.HandlerFunc) http.HandlerFunc {
 
 		ctx := ctxdata.WithUser(r.Context(), claims.UserID, claims.Username)
 		ctx = ctxdata.WithToken(ctx, token)
+		// 操作日志要记下这一条是谁做的。没有装日志中间件时取到的是 nil
+		if entry := oplog.FromContext(ctx); entry != nil {
+			entry.UserID, entry.Username = claims.UserID, claims.Username
+		}
 		next(w, r.WithContext(ctx))
 	}
 }

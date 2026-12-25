@@ -31,4 +31,8 @@ export const PERM = {
     update: 'example:article:update',
     delete: 'example:article:delete',
   },
+  log: {
+    list: 'system:log:list',
+    clear: 'system:log:clear',
+  },
 } as const

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # go-micro-services-admin 后端冒烟测试
 #
-# 对着运行中的 admin-api 把主要流程走一遍：健康检查、登录保护、RBAC 权限、增删改查、个人中心、错误码、登出失效。
+# 对着运行中的 admin-api 把主要流程走一遍：健康检查、登录保护、RBAC 权限、增删改查、个人中心、操作日志、错误码、登出失效。
 # 依赖 bash 和 curl；请在三个服务都启动之后执行，默认账号 admin / 123456。
 #
 #   bash scripts/smoke.sh                      # 测试 http://127.0.0.1:8888
@@ -19,6 +19,8 @@ BASE=${BASE:-http://127.0.0.1:8888/api/v1}
 ADMIN_USER=${ADMIN_USER:-admin}
 ADMIN_PASS=${ADMIN_PASS:-123456}
 JSON='Content-Type: application/json'
+# 操作日志是异步落库的，最多晚一两秒。检查日志时只看这次运行期间产生的
+LOG_START=$(( $(date +%s) - 60 ))
 
 PASS=0
 FAIL=0
@@ -33,7 +35,8 @@ call() {
   out=$(curl -s -m 10 -w $'\n%{http_code}' "$@")
   http=${out##*$'\n'}
   body=${out%$'\n'*}
-  code=$(printf '%s' "$body" | sed -nE 's/.*"code":([0-9]+).*/\1/p' | head -1)
+  # 取最外层的业务码。data 里可能还有别的 code 字段（比如操作日志自己的业务码），所以要取第一个
+  code=$(printf '%s' "$body" | grep -oE '"code":[0-9]+' | head -1 | cut -d: -f2)
 
   local ok=1
   [ "$http" = "$want_http" ] || ok=0
@@ -69,6 +72,26 @@ expect_contains() {
   fi
 }
 
+# expect_not_contains <用例名> <不希望响应体里出现的内容> <curl 参数...>：要求 HTTP 200，并且响应体里不包含某段内容
+expect_not_contains() {
+  local name="$1" unwanted="$2"
+  shift 2
+
+  local out http body
+  out=$(curl -s -m 10 -w $'\n%{http_code}' "$@")
+  http=${out##*$'\n'}
+  body=${out%$'\n'*}
+
+  if [ "$http" = "200" ] && ! printf '%s' "$body" | grep -qF -e "$unwanted"; then
+    PASS=$((PASS + 1))
+    printf 'ok    %s\n' "$name"
+  else
+    FAIL=$((FAIL + 1))
+    printf 'FAIL  %s\n      期望 HTTP 200 且响应里不包含 %s，实际 HTTP %s\n      响应: %s\n' \
+      "$name" "$unwanted" "$http" "$(printf '%s' "$body" | cut -c1-200)"
+  fi
+}
+
 # login <用户名> <密码>：输出 token，失败时输出空串
 login() {
   curl -s -m 10 -X POST "$BASE/auth/login" -H "$JSON" \
@@ -89,7 +112,9 @@ expect_contains "就绪探针" '"status":"up"' "$ROOT/readyz"
 echo "-- 认证"
 call "未登录访问用户列表"           401 40100 "$BASE/users"
 call "伪造 token 访问"              401 40100 "$BASE/users" -H 'Authorization: Bearer not-a-token'
+call "伪造 token 写数据"            401 40100 -X POST "$BASE/users" -H 'Authorization: Bearer not-a-token' -H "$JSON" -d '{"marker":"not-a-token"}'
 call "未登录访问首页统计"           401 40100 "$BASE/dashboard/summary"
+call "未登录访问操作日志"           401 40100 "$BASE/logs"
 call "密码错误登录"                 400 40001 -X POST "$BASE/auth/login" -H "$JSON" -d "{\"username\":\"$ADMIN_USER\",\"password\":\"wrong-pass\"}"
 # 不存在的用户名每次换一个：它的失败次数同样会被计入，连续跑几次就会被锁定
 MISSING_USER="smoke_missing_$(date +%s)"
@@ -150,6 +175,7 @@ call "登录后取当前用户信息"         200 0 "$BASE/auth/profile" -H "$AD
 
 echo "-- 超级管理员：各模块增删改查"
 call "首页统计(经两个 RPC + Redis)"  200 0 "$BASE/dashboard/summary" -H "$ADMIN"
+call "清理操作日志要指定时间"       400 40000 -X DELETE "$BASE/logs" -H "$ADMIN" -H "$JSON" -d '{}'
 call "用户列表(分页 + 筛选)"        200 0 "$BASE/users?page=1&pageSize=2&keyword=admin" -H "$ADMIN"
 call "用户列表(状态筛选)"           200 0 "$BASE/users?status=1" -H "$ADMIN"
 call "用户详情"                     200 0 "$BASE/users/1" -H "$ADMIN"
@@ -267,6 +293,40 @@ call "普通用户不能改内置角色的菜单" 403 40300 -X PUT "$BASE/roles/
 expect_contains "超级管理员没有被改动" '"status":1' "$BASE/users/1" -H "$ADMIN"
 expect_contains "超级管理员仍然拥有内置角色" '"roleIds":[1]' "$BASE/users/1" -H "$ADMIN"
 call "用原来的密码还能登录"         200 0 -X POST "$BASE/auth/login" -H "$JSON" -d "{\"username\":\"$ADMIN_USER\",\"password\":\"$ADMIN_PASS\"}"
+
+echo "-- 操作日志"
+# 日志在后台攒成一批再落库，最多晚一秒多。只查这次运行期间产生的，不受以前运行的影响
+sleep 3
+LOGS="$BASE/logs?startTime=$LOG_START&pageSize=100"
+# 超级管理员的菜单不走角色绑定：新加的页面不用分配给"超级管理员"角色就能看到
+expect_contains "超级管理员的菜单里有操作日志页" '"name":"操作日志"' "$BASE/auth/profile" -H "$ADMIN"
+call "普通用户不能查看操作日志"     403 40300 "$BASE/logs" -H "$USER"
+call "普通用户不能清理操作日志"     403 40300 -X DELETE "$BASE/logs" -H "$USER" -H "$JSON" -d '{"before":1}'
+# 清理 1970 年之前的日志：一条也删不掉，但请求是合法的
+expect_contains "清理不存在的旧日志" '"deleted":0' -X DELETE "$BASE/logs" -H "$ADMIN" -H "$JSON" -d '{"before":1}'
+
+# 登录失败也记一条：操作人只有尝试的用户名，没有用户 ID；密码在日志里是脱敏的
+expect_contains "失败的登录被记进操作日志" "\"userId\":0,\"username\":\"$LOCK_USER\",\"module\":\"auth\",\"name\":\"登录\"" "$LOGS" -H "$ADMIN"
+# 日志里的参数是嵌在 JSON 里的 JSON，引号前面带一个反斜杠
+expect_contains "日志里的密码是脱敏的" '\"password\":\"***\"' "$LOGS" -H "$ADMIN"
+expect_not_contains "日志里没有明文密码(Smoke@2026)" 'Smoke@2026' "$LOGS" -H "$ADMIN"
+expect_not_contains "日志里没有明文密码(123456)" '\"password\":\"123456\"' "$LOGS" -H "$ADMIN"
+# 成功的和失败的操作都记；上面"普通用户不能删除超级管理员"那一次是 403
+expect_contains "成功的操作被记进操作日志" '"module":"role","name":"新增角色"' "$LOGS" -H "$ADMIN"
+expect_contains "被拒绝的操作被记进操作日志" '"username":"smoke_user","module":"user","name":"删除用户"' "$LOGS" -H "$ADMIN"
+expect_contains "失败原因记在日志里" '"code":40300,"message":"没有操作权限' "$LOGS" -H "$ADMIN"
+# 查询不记日志；没通过登录校验的请求也不记
+expect_not_contains "查询请求不记日志" '"method":"GET"' "$LOGS" -H "$ADMIN"
+expect_not_contains "伪造 token 的请求不记日志" 'not-a-token' "$LOGS" -H "$ADMIN"
+# 筛选。响应最外层也有 "code":0，所以判断"有没有成功的记录"要看日志条目自己的字段
+expect_not_contains "只看成功时不返回失败的" '"code":40300' "$BASE/logs?startTime=$LOG_START&result=1&pageSize=100" -H "$ADMIN"
+expect_contains "只看失败时返回失败的" '"code":40300' "$BASE/logs?startTime=$LOG_START&result=2&pageSize=100" -H "$ADMIN"
+expect_not_contains "只看失败时不返回成功的" '"code":0,"message":"ok"' "$BASE/logs?startTime=$LOG_START&result=2&pageSize=100" -H "$ADMIN"
+expect_not_contains "按模块筛选时不返回别的模块" '"module":"user"' "$BASE/logs?startTime=$LOG_START&module=auth&pageSize=100" -H "$ADMIN"
+expect_contains "按用户名筛选" "\"username\":\"$LOCK_USER\"" "$BASE/logs?startTime=$LOG_START&keyword=$LOCK_USER" -H "$ADMIN"
+expect_not_contains "按用户名筛选时不返回别人的" '"username":"smoke_user"' "$BASE/logs?startTime=$LOG_START&keyword=$LOCK_USER" -H "$ADMIN"
+expect_not_contains "按时间筛选时不返回之前的" "\"username\":\"$LOCK_USER\"" "$BASE/logs?startTime=$((LOG_START + 600))&pageSize=100" -H "$ADMIN"
+call "操作日志按时间倒序分页"       200 0 "$BASE/logs?page=1&pageSize=2" -H "$ADMIN"
 
 echo "-- 会话管理"
 call "禁用用户"                     200 0 -X PUT "$BASE/users/$USER_ID/status" -H "$ADMIN" -H "$JSON" -d '{"status":0}'

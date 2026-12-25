@@ -19,29 +19,32 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	System_Login_FullMethodName             = "/system.System/Login"
-	System_GetProfile_FullMethodName        = "/system.System/GetProfile"
-	System_GetUserPerms_FullMethodName      = "/system.System/GetUserPerms"
-	System_ChangePassword_FullMethodName    = "/system.System/ChangePassword"
-	System_UpdateProfile_FullMethodName     = "/system.System/UpdateProfile"
-	System_UserList_FullMethodName          = "/system.System/UserList"
-	System_UserDetail_FullMethodName        = "/system.System/UserDetail"
-	System_UserCreate_FullMethodName        = "/system.System/UserCreate"
-	System_UserUpdate_FullMethodName        = "/system.System/UserUpdate"
-	System_UserDelete_FullMethodName        = "/system.System/UserDelete"
-	System_UserSetStatus_FullMethodName     = "/system.System/UserSetStatus"
-	System_UserResetPassword_FullMethodName = "/system.System/UserResetPassword"
-	System_RoleList_FullMethodName          = "/system.System/RoleList"
-	System_RoleDetail_FullMethodName        = "/system.System/RoleDetail"
-	System_RoleCreate_FullMethodName        = "/system.System/RoleCreate"
-	System_RoleUpdate_FullMethodName        = "/system.System/RoleUpdate"
-	System_RoleDelete_FullMethodName        = "/system.System/RoleDelete"
-	System_RoleSetMenus_FullMethodName      = "/system.System/RoleSetMenus"
-	System_MenuList_FullMethodName          = "/system.System/MenuList"
-	System_MenuCreate_FullMethodName        = "/system.System/MenuCreate"
-	System_MenuUpdate_FullMethodName        = "/system.System/MenuUpdate"
-	System_MenuDelete_FullMethodName        = "/system.System/MenuDelete"
-	System_Stats_FullMethodName             = "/system.System/Stats"
+	System_Login_FullMethodName              = "/system.System/Login"
+	System_GetProfile_FullMethodName         = "/system.System/GetProfile"
+	System_GetUserPerms_FullMethodName       = "/system.System/GetUserPerms"
+	System_ChangePassword_FullMethodName     = "/system.System/ChangePassword"
+	System_UpdateProfile_FullMethodName      = "/system.System/UpdateProfile"
+	System_UserList_FullMethodName           = "/system.System/UserList"
+	System_UserDetail_FullMethodName         = "/system.System/UserDetail"
+	System_UserCreate_FullMethodName         = "/system.System/UserCreate"
+	System_UserUpdate_FullMethodName         = "/system.System/UserUpdate"
+	System_UserDelete_FullMethodName         = "/system.System/UserDelete"
+	System_UserSetStatus_FullMethodName      = "/system.System/UserSetStatus"
+	System_UserResetPassword_FullMethodName  = "/system.System/UserResetPassword"
+	System_RoleList_FullMethodName           = "/system.System/RoleList"
+	System_RoleDetail_FullMethodName         = "/system.System/RoleDetail"
+	System_RoleCreate_FullMethodName         = "/system.System/RoleCreate"
+	System_RoleUpdate_FullMethodName         = "/system.System/RoleUpdate"
+	System_RoleDelete_FullMethodName         = "/system.System/RoleDelete"
+	System_RoleSetMenus_FullMethodName       = "/system.System/RoleSetMenus"
+	System_MenuList_FullMethodName           = "/system.System/MenuList"
+	System_MenuCreate_FullMethodName         = "/system.System/MenuCreate"
+	System_MenuUpdate_FullMethodName         = "/system.System/MenuUpdate"
+	System_MenuDelete_FullMethodName         = "/system.System/MenuDelete"
+	System_Stats_FullMethodName              = "/system.System/Stats"
+	System_OperationLogCreate_FullMethodName = "/system.System/OperationLogCreate"
+	System_OperationLogList_FullMethodName   = "/system.System/OperationLogList"
+	System_OperationLogClear_FullMethodName  = "/system.System/OperationLogClear"
 )
 
 // SystemClient is the client API for System service.
@@ -76,6 +79,10 @@ type SystemClient interface {
 	MenuDelete(ctx context.Context, in *MenuDeleteReq, opts ...grpc.CallOption) (*MenuDeleteResp, error)
 	// 统计
 	Stats(ctx context.Context, in *StatsReq, opts ...grpc.CallOption) (*StatsResp, error)
+	// 操作日志
+	OperationLogCreate(ctx context.Context, in *OperationLogCreateReq, opts ...grpc.CallOption) (*OperationLogCreateResp, error)
+	OperationLogList(ctx context.Context, in *OperationLogListReq, opts ...grpc.CallOption) (*OperationLogListResp, error)
+	OperationLogClear(ctx context.Context, in *OperationLogClearReq, opts ...grpc.CallOption) (*OperationLogClearResp, error)
 }
 
 type systemClient struct {
@@ -316,6 +323,36 @@ func (c *systemClient) Stats(ctx context.Context, in *StatsReq, opts ...grpc.Cal
 	return out, nil
 }
 
+func (c *systemClient) OperationLogCreate(ctx context.Context, in *OperationLogCreateReq, opts ...grpc.CallOption) (*OperationLogCreateResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OperationLogCreateResp)
+	err := c.cc.Invoke(ctx, System_OperationLogCreate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *systemClient) OperationLogList(ctx context.Context, in *OperationLogListReq, opts ...grpc.CallOption) (*OperationLogListResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OperationLogListResp)
+	err := c.cc.Invoke(ctx, System_OperationLogList_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *systemClient) OperationLogClear(ctx context.Context, in *OperationLogClearReq, opts ...grpc.CallOption) (*OperationLogClearResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OperationLogClearResp)
+	err := c.cc.Invoke(ctx, System_OperationLogClear_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SystemServer is the server API for System service.
 // All implementations must embed UnimplementedSystemServer
 // for forward compatibility.
@@ -348,6 +385,10 @@ type SystemServer interface {
 	MenuDelete(context.Context, *MenuDeleteReq) (*MenuDeleteResp, error)
 	// 统计
 	Stats(context.Context, *StatsReq) (*StatsResp, error)
+	// 操作日志
+	OperationLogCreate(context.Context, *OperationLogCreateReq) (*OperationLogCreateResp, error)
+	OperationLogList(context.Context, *OperationLogListReq) (*OperationLogListResp, error)
+	OperationLogClear(context.Context, *OperationLogClearReq) (*OperationLogClearResp, error)
 	mustEmbedUnimplementedSystemServer()
 }
 
@@ -426,6 +467,15 @@ func (UnimplementedSystemServer) MenuDelete(context.Context, *MenuDeleteReq) (*M
 }
 func (UnimplementedSystemServer) Stats(context.Context, *StatsReq) (*StatsResp, error) {
 	return nil, status.Error(codes.Unimplemented, "method Stats not implemented")
+}
+func (UnimplementedSystemServer) OperationLogCreate(context.Context, *OperationLogCreateReq) (*OperationLogCreateResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method OperationLogCreate not implemented")
+}
+func (UnimplementedSystemServer) OperationLogList(context.Context, *OperationLogListReq) (*OperationLogListResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method OperationLogList not implemented")
+}
+func (UnimplementedSystemServer) OperationLogClear(context.Context, *OperationLogClearReq) (*OperationLogClearResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method OperationLogClear not implemented")
 }
 func (UnimplementedSystemServer) mustEmbedUnimplementedSystemServer() {}
 func (UnimplementedSystemServer) testEmbeddedByValue()                {}
@@ -862,6 +912,60 @@ func _System_Stats_Handler(srv interface{}, ctx context.Context, dec func(interf
 	return interceptor(ctx, in, info, handler)
 }
 
+func _System_OperationLogCreate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OperationLogCreateReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemServer).OperationLogCreate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: System_OperationLogCreate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemServer).OperationLogCreate(ctx, req.(*OperationLogCreateReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _System_OperationLogList_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OperationLogListReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemServer).OperationLogList(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: System_OperationLogList_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemServer).OperationLogList(ctx, req.(*OperationLogListReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _System_OperationLogClear_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OperationLogClearReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemServer).OperationLogClear(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: System_OperationLogClear_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemServer).OperationLogClear(ctx, req.(*OperationLogClearReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // System_ServiceDesc is the grpc.ServiceDesc for System service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -960,6 +1064,18 @@ var System_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Stats",
 			Handler:    _System_Stats_Handler,
+		},
+		{
+			MethodName: "OperationLogCreate",
+			Handler:    _System_OperationLogCreate_Handler,
+		},
+		{
+			MethodName: "OperationLogList",
+			Handler:    _System_OperationLogList_Handler,
+		},
+		{
+			MethodName: "OperationLogClear",
+			Handler:    _System_OperationLogClear_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

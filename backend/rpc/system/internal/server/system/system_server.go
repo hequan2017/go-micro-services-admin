@@ -142,3 +142,19 @@ func (s *SystemServer) Stats(ctx context.Context, in *pb.StatsReq) (*pb.StatsRes
 	l := systemlogic.NewStatsLogic(ctx, s.svcCtx)
 	return l.Stats(in)
 }
+
+// 操作日志
+func (s *SystemServer) OperationLogCreate(ctx context.Context, in *pb.OperationLogCreateReq) (*pb.OperationLogCreateResp, error) {
+	l := systemlogic.NewOperationLogCreateLogic(ctx, s.svcCtx)
+	return l.OperationLogCreate(in)
+}
+
+func (s *SystemServer) OperationLogList(ctx context.Context, in *pb.OperationLogListReq) (*pb.OperationLogListResp, error) {
+	l := systemlogic.NewOperationLogListLogic(ctx, s.svcCtx)
+	return l.OperationLogList(in)
+}
+
+func (s *SystemServer) OperationLogClear(ctx context.Context, in *pb.OperationLogClearReq) (*pb.OperationLogClearResp, error) {
+	l := systemlogic.NewOperationLogClearLogic(ctx, s.svcCtx)
+	return l.OperationLogClear(in)
+}

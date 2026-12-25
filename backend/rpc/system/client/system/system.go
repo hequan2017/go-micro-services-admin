@@ -14,55 +14,62 @@ import (
 )
 
 type (
-	ChangePasswordReq     = pb.ChangePasswordReq
-	ChangePasswordResp    = pb.ChangePasswordResp
-	GetProfileReq         = pb.GetProfileReq
-	GetProfileResp        = pb.GetProfileResp
-	GetUserPermsReq       = pb.GetUserPermsReq
-	GetUserPermsResp      = pb.GetUserPermsResp
-	LoginReq              = pb.LoginReq
-	LoginResp             = pb.LoginResp
-	Menu                  = pb.Menu
-	MenuCreateReq         = pb.MenuCreateReq
-	MenuCreateResp        = pb.MenuCreateResp
-	MenuDeleteReq         = pb.MenuDeleteReq
-	MenuDeleteResp        = pb.MenuDeleteResp
-	MenuListReq           = pb.MenuListReq
-	MenuListResp          = pb.MenuListResp
-	MenuUpdateReq         = pb.MenuUpdateReq
-	MenuUpdateResp        = pb.MenuUpdateResp
-	Role                  = pb.Role
-	RoleCreateReq         = pb.RoleCreateReq
-	RoleCreateResp        = pb.RoleCreateResp
-	RoleDeleteReq         = pb.RoleDeleteReq
-	RoleDeleteResp        = pb.RoleDeleteResp
-	RoleDetailReq         = pb.RoleDetailReq
-	RoleDetailResp        = pb.RoleDetailResp
-	RoleListReq           = pb.RoleListReq
-	RoleListResp          = pb.RoleListResp
-	RoleSetMenusReq       = pb.RoleSetMenusReq
-	RoleSetMenusResp      = pb.RoleSetMenusResp
-	RoleUpdateReq         = pb.RoleUpdateReq
-	RoleUpdateResp        = pb.RoleUpdateResp
-	StatsReq              = pb.StatsReq
-	StatsResp             = pb.StatsResp
-	UpdateProfileReq      = pb.UpdateProfileReq
-	UpdateProfileResp     = pb.UpdateProfileResp
-	User                  = pb.User
-	UserCreateReq         = pb.UserCreateReq
-	UserCreateResp        = pb.UserCreateResp
-	UserDeleteReq         = pb.UserDeleteReq
-	UserDeleteResp        = pb.UserDeleteResp
-	UserDetailReq         = pb.UserDetailReq
-	UserDetailResp        = pb.UserDetailResp
-	UserListReq           = pb.UserListReq
-	UserListResp          = pb.UserListResp
-	UserResetPasswordReq  = pb.UserResetPasswordReq
-	UserResetPasswordResp = pb.UserResetPasswordResp
-	UserSetStatusReq      = pb.UserSetStatusReq
-	UserSetStatusResp     = pb.UserSetStatusResp
-	UserUpdateReq         = pb.UserUpdateReq
-	UserUpdateResp        = pb.UserUpdateResp
+	ChangePasswordReq      = pb.ChangePasswordReq
+	ChangePasswordResp     = pb.ChangePasswordResp
+	GetProfileReq          = pb.GetProfileReq
+	GetProfileResp         = pb.GetProfileResp
+	GetUserPermsReq        = pb.GetUserPermsReq
+	GetUserPermsResp       = pb.GetUserPermsResp
+	LoginReq               = pb.LoginReq
+	LoginResp              = pb.LoginResp
+	Menu                   = pb.Menu
+	MenuCreateReq          = pb.MenuCreateReq
+	MenuCreateResp         = pb.MenuCreateResp
+	MenuDeleteReq          = pb.MenuDeleteReq
+	MenuDeleteResp         = pb.MenuDeleteResp
+	MenuListReq            = pb.MenuListReq
+	MenuListResp           = pb.MenuListResp
+	MenuUpdateReq          = pb.MenuUpdateReq
+	MenuUpdateResp         = pb.MenuUpdateResp
+	OperationLog           = pb.OperationLog
+	OperationLogClearReq   = pb.OperationLogClearReq
+	OperationLogClearResp  = pb.OperationLogClearResp
+	OperationLogCreateReq  = pb.OperationLogCreateReq
+	OperationLogCreateResp = pb.OperationLogCreateResp
+	OperationLogListReq    = pb.OperationLogListReq
+	OperationLogListResp   = pb.OperationLogListResp
+	Role                   = pb.Role
+	RoleCreateReq          = pb.RoleCreateReq
+	RoleCreateResp         = pb.RoleCreateResp
+	RoleDeleteReq          = pb.RoleDeleteReq
+	RoleDeleteResp         = pb.RoleDeleteResp
+	RoleDetailReq          = pb.RoleDetailReq
+	RoleDetailResp         = pb.RoleDetailResp
+	RoleListReq            = pb.RoleListReq
+	RoleListResp           = pb.RoleListResp
+	RoleSetMenusReq        = pb.RoleSetMenusReq
+	RoleSetMenusResp       = pb.RoleSetMenusResp
+	RoleUpdateReq          = pb.RoleUpdateReq
+	RoleUpdateResp         = pb.RoleUpdateResp
+	StatsReq               = pb.StatsReq
+	StatsResp              = pb.StatsResp
+	UpdateProfileReq       = pb.UpdateProfileReq
+	UpdateProfileResp      = pb.UpdateProfileResp
+	User                   = pb.User
+	UserCreateReq          = pb.UserCreateReq
+	UserCreateResp         = pb.UserCreateResp
+	UserDeleteReq          = pb.UserDeleteReq
+	UserDeleteResp         = pb.UserDeleteResp
+	UserDetailReq          = pb.UserDetailReq
+	UserDetailResp         = pb.UserDetailResp
+	UserListReq            = pb.UserListReq
+	UserListResp           = pb.UserListResp
+	UserResetPasswordReq   = pb.UserResetPasswordReq
+	UserResetPasswordResp  = pb.UserResetPasswordResp
+	UserSetStatusReq       = pb.UserSetStatusReq
+	UserSetStatusResp      = pb.UserSetStatusResp
+	UserUpdateReq          = pb.UserUpdateReq
+	UserUpdateResp         = pb.UserUpdateResp
 
 	System interface {
 		// 认证
@@ -93,6 +100,10 @@ type (
 		MenuDelete(ctx context.Context, in *MenuDeleteReq, opts ...grpc.CallOption) (*MenuDeleteResp, error)
 		// 统计
 		Stats(ctx context.Context, in *StatsReq, opts ...grpc.CallOption) (*StatsResp, error)
+		// 操作日志
+		OperationLogCreate(ctx context.Context, in *OperationLogCreateReq, opts ...grpc.CallOption) (*OperationLogCreateResp, error)
+		OperationLogList(ctx context.Context, in *OperationLogListReq, opts ...grpc.CallOption) (*OperationLogListResp, error)
+		OperationLogClear(ctx context.Context, in *OperationLogClearReq, opts ...grpc.CallOption) (*OperationLogClearResp, error)
 	}
 
 	defaultSystem struct {
@@ -224,4 +235,20 @@ func (m *defaultSystem) MenuDelete(ctx context.Context, in *MenuDeleteReq, opts 
 func (m *defaultSystem) Stats(ctx context.Context, in *StatsReq, opts ...grpc.CallOption) (*StatsResp, error) {
 	client := pb.NewSystemClient(m.cli.Conn())
 	return client.Stats(ctx, in, opts...)
+}
+
+// 操作日志
+func (m *defaultSystem) OperationLogCreate(ctx context.Context, in *OperationLogCreateReq, opts ...grpc.CallOption) (*OperationLogCreateResp, error) {
+	client := pb.NewSystemClient(m.cli.Conn())
+	return client.OperationLogCreate(ctx, in, opts...)
+}
+
+func (m *defaultSystem) OperationLogList(ctx context.Context, in *OperationLogListReq, opts ...grpc.CallOption) (*OperationLogListResp, error) {
+	client := pb.NewSystemClient(m.cli.Conn())
+	return client.OperationLogList(ctx, in, opts...)
+}
+
+func (m *defaultSystem) OperationLogClear(ctx context.Context, in *OperationLogClearReq, opts ...grpc.CallOption) (*OperationLogClearResp, error) {
+	client := pb.NewSystemClient(m.cli.Conn())
+	return client.OperationLogClear(ctx, in, opts...)
 }

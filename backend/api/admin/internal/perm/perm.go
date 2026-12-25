@@ -30,6 +30,12 @@ const (
 	MenuDelete = "system:menu:delete"
 )
 
+// 操作日志
+const (
+	OperationLogList  = "system:log:list"
+	OperationLogClear = "system:log:clear"
+)
+
 // 示例：文章管理
 const (
 	ArticleList   = "example:article:list"

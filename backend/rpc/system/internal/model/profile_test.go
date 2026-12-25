@@ -16,7 +16,7 @@ func TestCountAndSelfProfile(t *testing.T) {
 	users, roles, menus := NewUserModel(db), NewRoleModel(db), NewMenuModel(db)
 
 	// 种子数据是 2 个用户、2 个角色
-	wantMenus, _ := seedMenuCounts()
+	wantMenus, _, _ := seedMenuCounts()
 	if got, err := users.Count(ctx); err != nil || got != 2 {
 		t.Errorf("用户数 = %d, %v，想要 2, <nil>", got, err)
 	}

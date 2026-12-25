@@ -4,6 +4,9 @@ ListenOn: 0.0.0.0:9101
 # system 服务独占的库。库不存在时自动创建，表结构启动时自动迁移，首次启动写入种子数据
 DataSource: root:Root123456@tcp(127.0.0.1:3306)/admin_system
 
+# 操作日志保留多少天：启动后清理一次，之后每天清理一次。0 表示不自动清理，需要手动在页面上清理
+OperationLogRetentionDays: 90
+
 # Redis，存放登录会话和权限缓存，与 admin-api 共用同一个实例
 Cache:
   Host: 127.0.0.1:6379

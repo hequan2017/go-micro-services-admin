@@ -38,14 +38,14 @@ func newTestDB(t *testing.T) *gorm.DB {
 		t.Fatalf("为了防止误删数据，GOMS_TEST_DSN 里的库名必须以 goms_test_ 开头，现在是 %q", cfg.DBName)
 	}
 
-	db := database.MustConnect(database.DatabaseConf{DataSource: dsn}, &Role{}, &Menu{}, &User{})
+	db := database.MustConnect(database.DatabaseConf{DataSource: dsn}, &Role{}, &Menu{}, &User{}, &OperationLog{})
 	// 先用种子数据把表都建出来，再清空
 	mustSeed(t, db)
-	if err := db.Exec("DROP TABLE IF EXISTS user_roles, role_menus, users, roles, menus").Error; err != nil {
+	if err := db.Exec("DROP TABLE IF EXISTS user_roles, role_menus, users, roles, menus, operation_logs").Error; err != nil {
 		t.Fatalf("清空测试库失败: %v", err)
 	}
 	// 先迁移被引用的表（roles、menus），再迁移带关联表的 users
-	if err := db.AutoMigrate(&Role{}, &Menu{}, &User{}); err != nil {
+	if err := db.AutoMigrate(&Role{}, &Menu{}, &User{}, &OperationLog{}); err != nil {
 		t.Fatalf("重建表结构失败: %v", err)
 	}
 	return db
@@ -58,8 +58,9 @@ func mustSeed(t *testing.T, db *gorm.DB) {
 	}
 }
 
-// seedMenuCounts 数出种子数据里一共有多少菜单、其中多少是目录和菜单。
-func seedMenuCounts() (all, navigable int) {
+// seedMenuCounts 数出种子数据里一共有多少菜单、其中多少是目录和菜单、多少会分给访客角色
+// （只有管理员才看的页面不分给访客）。
+func seedMenuCounts() (all, navigable, viewer int) {
 	var walk func(seeds []*menuSeed)
 	walk = func(seeds []*menuSeed) {
 		for _, seed := range seeds {
@@ -67,12 +68,15 @@ func seedMenuCounts() (all, navigable int) {
 			if seed.menu.Type != MenuTypeButton {
 				navigable++
 			}
+			if isOpenToViewer(&seed.menu) {
+				viewer++
+			}
 			all += len(seed.buttons)
 			walk(seed.children)
 		}
 	}
 	walk(menuTree)
-	return all, navigable
+	return all, navigable, viewer
 }
 
 func countRows(t *testing.T, db *gorm.DB, value any) int64 {
@@ -95,7 +99,7 @@ func countEnabledSuperAdmins(t *testing.T, db *gorm.DB) int64 {
 
 func TestSeedRepeatable(t *testing.T) {
 	db := newTestDB(t)
-	wantMenus, wantNavigable := seedMenuCounts()
+	wantMenus, wantNavigable, wantViewer := seedMenuCounts()
 
 	expectCounts := func(step string) {
 		t.Helper()
@@ -158,9 +162,10 @@ func TestSeedRepeatable(t *testing.T) {
 		return count
 	}
 	adminMenus, viewerMenus = countRoleMenus(auth.SuperAdminRole), countRoleMenus("viewer")
-	if adminMenus != int64(wantMenus) || viewerMenus != int64(wantNavigable) {
+	// 访客拿到的比目录和菜单的总数少一个：操作日志只给管理员
+	if adminMenus != int64(wantMenus) || viewerMenus != int64(wantViewer) || wantViewer != wantNavigable-1 {
 		t.Errorf("超级管理员绑定 %d 个菜单（想要 %d），访客绑定 %d 个（想要 %d）",
-			adminMenus, wantMenus, viewerMenus, wantNavigable)
+			adminMenus, wantMenus, viewerMenus, wantViewer)
 	}
 }
 

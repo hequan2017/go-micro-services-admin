@@ -27,6 +27,8 @@ func main() {
 	// conf.UseEnv() 让 yaml 里的 ${VAR} 会读取环境变量，生产环境用它注入密码
 	conf.MustLoad(*configFile, &c, conf.UseEnv())
 	ctx := svc.NewServiceContext(c)
+	// 配了保留天数时，在后台自动清理过期的操作日志
+	ctx.StartOperationLogRetention()
 
 	s := zrpc.MustNewServer(c.RpcServerConf, func(grpcServer *grpc.Server) {
 		pb.RegisterSystemServer(grpcServer, systemServer.NewSystemServer(ctx))

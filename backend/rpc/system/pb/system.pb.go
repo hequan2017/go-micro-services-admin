@@ -2855,6 +2855,489 @@ func (x *StatsResp) GetMenuCount() int64 {
 	return 0
 }
 
+// OperationLog 是一条操作日志：谁在什么时候做了什么、结果如何。由 admin-api 收集后上报。
+type OperationLog struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// 操作人。登录失败时没有用户 ID，只有尝试的用户名
+	UserId   uint64 `protobuf:"varint,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Username string `protobuf:"bytes,3,opt,name=username,proto3" json:"username,omitempty"`
+	// 模块编码（user、role、auth…）和这个操作的中文名称
+	Module string `protobuf:"bytes,4,opt,name=module,proto3" json:"module,omitempty"`
+	Name   string `protobuf:"bytes,5,opt,name=name,proto3" json:"name,omitempty"`
+	Method string `protobuf:"bytes,6,opt,name=method,proto3" json:"method,omitempty"`
+	Path   string `protobuf:"bytes,7,opt,name=path,proto3" json:"path,omitempty"`
+	// 脱敏后的请求参数，JSON 文本
+	Params string `protobuf:"bytes,8,opt,name=params,proto3" json:"params,omitempty"`
+	// HTTP 状态码；code 是响应体里的业务码，0 表示成功
+	StatusCode int32 `protobuf:"varint,9,opt,name=status_code,json=statusCode,proto3" json:"status_code,omitempty"`
+	Code       int32 `protobuf:"varint,10,opt,name=code,proto3" json:"code,omitempty"`
+	// 失败原因
+	Message   string `protobuf:"bytes,11,opt,name=message,proto3" json:"message,omitempty"`
+	ClientIp  string `protobuf:"bytes,12,opt,name=client_ip,json=clientIp,proto3" json:"client_ip,omitempty"`
+	UserAgent string `protobuf:"bytes,13,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
+	// 耗时，毫秒
+	DurationMs int64 `protobuf:"varint,14,opt,name=duration_ms,json=durationMs,proto3" json:"duration_ms,omitempty"`
+	// 秒级时间戳
+	CreatedAt     int64 `protobuf:"varint,15,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OperationLog) Reset() {
+	*x = OperationLog{}
+	mi := &file_system_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OperationLog) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OperationLog) ProtoMessage() {}
+
+func (x *OperationLog) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OperationLog.ProtoReflect.Descriptor instead.
+func (*OperationLog) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *OperationLog) GetId() uint64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *OperationLog) GetUserId() uint64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *OperationLog) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+func (x *OperationLog) GetModule() string {
+	if x != nil {
+		return x.Module
+	}
+	return ""
+}
+
+func (x *OperationLog) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *OperationLog) GetMethod() string {
+	if x != nil {
+		return x.Method
+	}
+	return ""
+}
+
+func (x *OperationLog) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *OperationLog) GetParams() string {
+	if x != nil {
+		return x.Params
+	}
+	return ""
+}
+
+func (x *OperationLog) GetStatusCode() int32 {
+	if x != nil {
+		return x.StatusCode
+	}
+	return 0
+}
+
+func (x *OperationLog) GetCode() int32 {
+	if x != nil {
+		return x.Code
+	}
+	return 0
+}
+
+func (x *OperationLog) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+func (x *OperationLog) GetClientIp() string {
+	if x != nil {
+		return x.ClientIp
+	}
+	return ""
+}
+
+func (x *OperationLog) GetUserAgent() string {
+	if x != nil {
+		return x.UserAgent
+	}
+	return ""
+}
+
+func (x *OperationLog) GetDurationMs() int64 {
+	if x != nil {
+		return x.DurationMs
+	}
+	return 0
+}
+
+func (x *OperationLog) GetCreatedAt() int64 {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return 0
+}
+
+// OperationLogCreate 批量写入，一次最多 500 条。只有 admin-api 会调用，不需要登录态。
+type OperationLogCreateReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Logs          []*OperationLog        `protobuf:"bytes,1,rep,name=logs,proto3" json:"logs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OperationLogCreateReq) Reset() {
+	*x = OperationLogCreateReq{}
+	mi := &file_system_proto_msgTypes[50]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OperationLogCreateReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OperationLogCreateReq) ProtoMessage() {}
+
+func (x *OperationLogCreateReq) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[50]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OperationLogCreateReq.ProtoReflect.Descriptor instead.
+func (*OperationLogCreateReq) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{50}
+}
+
+func (x *OperationLogCreateReq) GetLogs() []*OperationLog {
+	if x != nil {
+		return x.Logs
+	}
+	return nil
+}
+
+type OperationLogCreateResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OperationLogCreateResp) Reset() {
+	*x = OperationLogCreateResp{}
+	mi := &file_system_proto_msgTypes[51]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OperationLogCreateResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OperationLogCreateResp) ProtoMessage() {}
+
+func (x *OperationLogCreateResp) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[51]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OperationLogCreateResp.ProtoReflect.Descriptor instead.
+func (*OperationLogCreateResp) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{51}
+}
+
+type OperationLogListReq struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 用户名模糊匹配
+	Keyword string `protobuf:"bytes,1,opt,name=keyword,proto3" json:"keyword,omitempty"`
+	// 模块编码，空表示不限
+	Module string `protobuf:"bytes,2,opt,name=module,proto3" json:"module,omitempty"`
+	// 1 只看成功的，2 只看失败的，其它值不限
+	Result int32 `protobuf:"varint,3,opt,name=result,proto3" json:"result,omitempty"`
+	// 秒级时间戳，0 表示不限
+	StartTime     int64 `protobuf:"varint,4,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"`
+	EndTime       int64 `protobuf:"varint,5,opt,name=end_time,json=endTime,proto3" json:"end_time,omitempty"`
+	Page          int64 `protobuf:"varint,6,opt,name=page,proto3" json:"page,omitempty"`
+	PageSize      int64 `protobuf:"varint,7,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OperationLogListReq) Reset() {
+	*x = OperationLogListReq{}
+	mi := &file_system_proto_msgTypes[52]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OperationLogListReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OperationLogListReq) ProtoMessage() {}
+
+func (x *OperationLogListReq) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[52]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OperationLogListReq.ProtoReflect.Descriptor instead.
+func (*OperationLogListReq) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{52}
+}
+
+func (x *OperationLogListReq) GetKeyword() string {
+	if x != nil {
+		return x.Keyword
+	}
+	return ""
+}
+
+func (x *OperationLogListReq) GetModule() string {
+	if x != nil {
+		return x.Module
+	}
+	return ""
+}
+
+func (x *OperationLogListReq) GetResult() int32 {
+	if x != nil {
+		return x.Result
+	}
+	return 0
+}
+
+func (x *OperationLogListReq) GetStartTime() int64 {
+	if x != nil {
+		return x.StartTime
+	}
+	return 0
+}
+
+func (x *OperationLogListReq) GetEndTime() int64 {
+	if x != nil {
+		return x.EndTime
+	}
+	return 0
+}
+
+func (x *OperationLogListReq) GetPage() int64 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *OperationLogListReq) GetPageSize() int64 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type OperationLogListResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Total         int64                  `protobuf:"varint,1,opt,name=total,proto3" json:"total,omitempty"`
+	List          []*OperationLog        `protobuf:"bytes,2,rep,name=list,proto3" json:"list,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OperationLogListResp) Reset() {
+	*x = OperationLogListResp{}
+	mi := &file_system_proto_msgTypes[53]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OperationLogListResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OperationLogListResp) ProtoMessage() {}
+
+func (x *OperationLogListResp) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[53]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OperationLogListResp.ProtoReflect.Descriptor instead.
+func (*OperationLogListResp) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{53}
+}
+
+func (x *OperationLogListResp) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+func (x *OperationLogListResp) GetList() []*OperationLog {
+	if x != nil {
+		return x.List
+	}
+	return nil
+}
+
+// OperationLogClear 删除某个时间之前的日志。
+type OperationLogClearReq struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 秒级时间戳
+	Before        int64 `protobuf:"varint,1,opt,name=before,proto3" json:"before,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OperationLogClearReq) Reset() {
+	*x = OperationLogClearReq{}
+	mi := &file_system_proto_msgTypes[54]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OperationLogClearReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OperationLogClearReq) ProtoMessage() {}
+
+func (x *OperationLogClearReq) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[54]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OperationLogClearReq.ProtoReflect.Descriptor instead.
+func (*OperationLogClearReq) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{54}
+}
+
+func (x *OperationLogClearReq) GetBefore() int64 {
+	if x != nil {
+		return x.Before
+	}
+	return 0
+}
+
+type OperationLogClearResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Deleted       int64                  `protobuf:"varint,1,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OperationLogClearResp) Reset() {
+	*x = OperationLogClearResp{}
+	mi := &file_system_proto_msgTypes[55]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OperationLogClearResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OperationLogClearResp) ProtoMessage() {}
+
+func (x *OperationLogClearResp) ProtoReflect() protoreflect.Message {
+	mi := &file_system_proto_msgTypes[55]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OperationLogClearResp.ProtoReflect.Descriptor instead.
+func (*OperationLogClearResp) Descriptor() ([]byte, []int) {
+	return file_system_proto_rawDescGZIP(), []int{55}
+}
+
+func (x *OperationLogClearResp) GetDeleted() int64 {
+	if x != nil {
+		return x.Deleted
+	}
+	return 0
+}
+
 var File_system_proto protoreflect.FileDescriptor
 
 const file_system_proto_rawDesc = "" +
@@ -3060,7 +3543,47 @@ const file_system_proto_rawDesc = "" +
 	"\n" +
 	"role_count\x18\x02 \x01(\x03R\troleCount\x12\x1d\n" +
 	"\n" +
-	"menu_count\x18\x03 \x01(\x03R\tmenuCount2\x92\v\n" +
+	"menu_count\x18\x03 \x01(\x03R\tmenuCount\"\x8e\x03\n" +
+	"\fOperationLog\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\x04R\x06userId\x12\x1a\n" +
+	"\busername\x18\x03 \x01(\tR\busername\x12\x16\n" +
+	"\x06module\x18\x04 \x01(\tR\x06module\x12\x12\n" +
+	"\x04name\x18\x05 \x01(\tR\x04name\x12\x16\n" +
+	"\x06method\x18\x06 \x01(\tR\x06method\x12\x12\n" +
+	"\x04path\x18\a \x01(\tR\x04path\x12\x16\n" +
+	"\x06params\x18\b \x01(\tR\x06params\x12\x1f\n" +
+	"\vstatus_code\x18\t \x01(\x05R\n" +
+	"statusCode\x12\x12\n" +
+	"\x04code\x18\n" +
+	" \x01(\x05R\x04code\x12\x18\n" +
+	"\amessage\x18\v \x01(\tR\amessage\x12\x1b\n" +
+	"\tclient_ip\x18\f \x01(\tR\bclientIp\x12\x1d\n" +
+	"\n" +
+	"user_agent\x18\r \x01(\tR\tuserAgent\x12\x1f\n" +
+	"\vduration_ms\x18\x0e \x01(\x03R\n" +
+	"durationMs\x12\x1d\n" +
+	"\n" +
+	"created_at\x18\x0f \x01(\x03R\tcreatedAt\"A\n" +
+	"\x15OperationLogCreateReq\x12(\n" +
+	"\x04logs\x18\x01 \x03(\v2\x14.system.OperationLogR\x04logs\"\x18\n" +
+	"\x16OperationLogCreateResp\"\xca\x01\n" +
+	"\x13OperationLogListReq\x12\x18\n" +
+	"\akeyword\x18\x01 \x01(\tR\akeyword\x12\x16\n" +
+	"\x06module\x18\x02 \x01(\tR\x06module\x12\x16\n" +
+	"\x06result\x18\x03 \x01(\x05R\x06result\x12\x1d\n" +
+	"\n" +
+	"start_time\x18\x04 \x01(\x03R\tstartTime\x12\x19\n" +
+	"\bend_time\x18\x05 \x01(\x03R\aendTime\x12\x12\n" +
+	"\x04page\x18\x06 \x01(\x03R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\a \x01(\x03R\bpageSize\"V\n" +
+	"\x14OperationLogListResp\x12\x14\n" +
+	"\x05total\x18\x01 \x01(\x03R\x05total\x12(\n" +
+	"\x04list\x18\x02 \x03(\v2\x14.system.OperationLogR\x04list\".\n" +
+	"\x14OperationLogClearReq\x12\x16\n" +
+	"\x06before\x18\x01 \x01(\x03R\x06before\"1\n" +
+	"\x15OperationLogClearResp\x12\x18\n" +
+	"\adeleted\x18\x01 \x01(\x03R\adeleted2\x88\r\n" +
 	"\x06System\x12,\n" +
 	"\x05Login\x12\x10.system.LoginReq\x1a\x11.system.LoginResp\x12;\n" +
 	"\n" +
@@ -3096,7 +3619,10 @@ const file_system_proto_rawDesc = "" +
 	"MenuUpdate\x12\x15.system.MenuUpdateReq\x1a\x16.system.MenuUpdateResp\x12;\n" +
 	"\n" +
 	"MenuDelete\x12\x15.system.MenuDeleteReq\x1a\x16.system.MenuDeleteResp\x12,\n" +
-	"\x05Stats\x12\x10.system.StatsReq\x1a\x11.system.StatsRespB\x06Z\x04./pbb\x06proto3"
+	"\x05Stats\x12\x10.system.StatsReq\x1a\x11.system.StatsResp\x12S\n" +
+	"\x12OperationLogCreate\x12\x1d.system.OperationLogCreateReq\x1a\x1e.system.OperationLogCreateResp\x12M\n" +
+	"\x10OperationLogList\x12\x1b.system.OperationLogListReq\x1a\x1c.system.OperationLogListResp\x12P\n" +
+	"\x11OperationLogClear\x12\x1c.system.OperationLogClearReq\x1a\x1d.system.OperationLogClearRespB\x06Z\x04./pbb\x06proto3"
 
 var (
 	file_system_proto_rawDescOnce sync.Once
@@ -3110,57 +3636,64 @@ func file_system_proto_rawDescGZIP() []byte {
 	return file_system_proto_rawDescData
 }
 
-var file_system_proto_msgTypes = make([]protoimpl.MessageInfo, 49)
+var file_system_proto_msgTypes = make([]protoimpl.MessageInfo, 56)
 var file_system_proto_goTypes = []any{
-	(*LoginReq)(nil),              // 0: system.LoginReq
-	(*LoginResp)(nil),             // 1: system.LoginResp
-	(*GetProfileReq)(nil),         // 2: system.GetProfileReq
-	(*GetProfileResp)(nil),        // 3: system.GetProfileResp
-	(*GetUserPermsReq)(nil),       // 4: system.GetUserPermsReq
-	(*GetUserPermsResp)(nil),      // 5: system.GetUserPermsResp
-	(*ChangePasswordReq)(nil),     // 6: system.ChangePasswordReq
-	(*ChangePasswordResp)(nil),    // 7: system.ChangePasswordResp
-	(*UpdateProfileReq)(nil),      // 8: system.UpdateProfileReq
-	(*UpdateProfileResp)(nil),     // 9: system.UpdateProfileResp
-	(*User)(nil),                  // 10: system.User
-	(*UserListReq)(nil),           // 11: system.UserListReq
-	(*UserListResp)(nil),          // 12: system.UserListResp
-	(*UserDetailReq)(nil),         // 13: system.UserDetailReq
-	(*UserDetailResp)(nil),        // 14: system.UserDetailResp
-	(*UserCreateReq)(nil),         // 15: system.UserCreateReq
-	(*UserCreateResp)(nil),        // 16: system.UserCreateResp
-	(*UserUpdateReq)(nil),         // 17: system.UserUpdateReq
-	(*UserUpdateResp)(nil),        // 18: system.UserUpdateResp
-	(*UserDeleteReq)(nil),         // 19: system.UserDeleteReq
-	(*UserDeleteResp)(nil),        // 20: system.UserDeleteResp
-	(*UserSetStatusReq)(nil),      // 21: system.UserSetStatusReq
-	(*UserSetStatusResp)(nil),     // 22: system.UserSetStatusResp
-	(*UserResetPasswordReq)(nil),  // 23: system.UserResetPasswordReq
-	(*UserResetPasswordResp)(nil), // 24: system.UserResetPasswordResp
-	(*Role)(nil),                  // 25: system.Role
-	(*RoleListReq)(nil),           // 26: system.RoleListReq
-	(*RoleListResp)(nil),          // 27: system.RoleListResp
-	(*RoleDetailReq)(nil),         // 28: system.RoleDetailReq
-	(*RoleDetailResp)(nil),        // 29: system.RoleDetailResp
-	(*RoleCreateReq)(nil),         // 30: system.RoleCreateReq
-	(*RoleCreateResp)(nil),        // 31: system.RoleCreateResp
-	(*RoleUpdateReq)(nil),         // 32: system.RoleUpdateReq
-	(*RoleUpdateResp)(nil),        // 33: system.RoleUpdateResp
-	(*RoleDeleteReq)(nil),         // 34: system.RoleDeleteReq
-	(*RoleDeleteResp)(nil),        // 35: system.RoleDeleteResp
-	(*RoleSetMenusReq)(nil),       // 36: system.RoleSetMenusReq
-	(*RoleSetMenusResp)(nil),      // 37: system.RoleSetMenusResp
-	(*Menu)(nil),                  // 38: system.Menu
-	(*MenuListReq)(nil),           // 39: system.MenuListReq
-	(*MenuListResp)(nil),          // 40: system.MenuListResp
-	(*MenuCreateReq)(nil),         // 41: system.MenuCreateReq
-	(*MenuCreateResp)(nil),        // 42: system.MenuCreateResp
-	(*MenuUpdateReq)(nil),         // 43: system.MenuUpdateReq
-	(*MenuUpdateResp)(nil),        // 44: system.MenuUpdateResp
-	(*MenuDeleteReq)(nil),         // 45: system.MenuDeleteReq
-	(*MenuDeleteResp)(nil),        // 46: system.MenuDeleteResp
-	(*StatsReq)(nil),              // 47: system.StatsReq
-	(*StatsResp)(nil),             // 48: system.StatsResp
+	(*LoginReq)(nil),               // 0: system.LoginReq
+	(*LoginResp)(nil),              // 1: system.LoginResp
+	(*GetProfileReq)(nil),          // 2: system.GetProfileReq
+	(*GetProfileResp)(nil),         // 3: system.GetProfileResp
+	(*GetUserPermsReq)(nil),        // 4: system.GetUserPermsReq
+	(*GetUserPermsResp)(nil),       // 5: system.GetUserPermsResp
+	(*ChangePasswordReq)(nil),      // 6: system.ChangePasswordReq
+	(*ChangePasswordResp)(nil),     // 7: system.ChangePasswordResp
+	(*UpdateProfileReq)(nil),       // 8: system.UpdateProfileReq
+	(*UpdateProfileResp)(nil),      // 9: system.UpdateProfileResp
+	(*User)(nil),                   // 10: system.User
+	(*UserListReq)(nil),            // 11: system.UserListReq
+	(*UserListResp)(nil),           // 12: system.UserListResp
+	(*UserDetailReq)(nil),          // 13: system.UserDetailReq
+	(*UserDetailResp)(nil),         // 14: system.UserDetailResp
+	(*UserCreateReq)(nil),          // 15: system.UserCreateReq
+	(*UserCreateResp)(nil),         // 16: system.UserCreateResp
+	(*UserUpdateReq)(nil),          // 17: system.UserUpdateReq
+	(*UserUpdateResp)(nil),         // 18: system.UserUpdateResp
+	(*UserDeleteReq)(nil),          // 19: system.UserDeleteReq
+	(*UserDeleteResp)(nil),         // 20: system.UserDeleteResp
+	(*UserSetStatusReq)(nil),       // 21: system.UserSetStatusReq
+	(*UserSetStatusResp)(nil),      // 22: system.UserSetStatusResp
+	(*UserResetPasswordReq)(nil),   // 23: system.UserResetPasswordReq
+	(*UserResetPasswordResp)(nil),  // 24: system.UserResetPasswordResp
+	(*Role)(nil),                   // 25: system.Role
+	(*RoleListReq)(nil),            // 26: system.RoleListReq
+	(*RoleListResp)(nil),           // 27: system.RoleListResp
+	(*RoleDetailReq)(nil),          // 28: system.RoleDetailReq
+	(*RoleDetailResp)(nil),         // 29: system.RoleDetailResp
+	(*RoleCreateReq)(nil),          // 30: system.RoleCreateReq
+	(*RoleCreateResp)(nil),         // 31: system.RoleCreateResp
+	(*RoleUpdateReq)(nil),          // 32: system.RoleUpdateReq
+	(*RoleUpdateResp)(nil),         // 33: system.RoleUpdateResp
+	(*RoleDeleteReq)(nil),          // 34: system.RoleDeleteReq
+	(*RoleDeleteResp)(nil),         // 35: system.RoleDeleteResp
+	(*RoleSetMenusReq)(nil),        // 36: system.RoleSetMenusReq
+	(*RoleSetMenusResp)(nil),       // 37: system.RoleSetMenusResp
+	(*Menu)(nil),                   // 38: system.Menu
+	(*MenuListReq)(nil),            // 39: system.MenuListReq
+	(*MenuListResp)(nil),           // 40: system.MenuListResp
+	(*MenuCreateReq)(nil),          // 41: system.MenuCreateReq
+	(*MenuCreateResp)(nil),         // 42: system.MenuCreateResp
+	(*MenuUpdateReq)(nil),          // 43: system.MenuUpdateReq
+	(*MenuUpdateResp)(nil),         // 44: system.MenuUpdateResp
+	(*MenuDeleteReq)(nil),          // 45: system.MenuDeleteReq
+	(*MenuDeleteResp)(nil),         // 46: system.MenuDeleteResp
+	(*StatsReq)(nil),               // 47: system.StatsReq
+	(*StatsResp)(nil),              // 48: system.StatsResp
+	(*OperationLog)(nil),           // 49: system.OperationLog
+	(*OperationLogCreateReq)(nil),  // 50: system.OperationLogCreateReq
+	(*OperationLogCreateResp)(nil), // 51: system.OperationLogCreateResp
+	(*OperationLogListReq)(nil),    // 52: system.OperationLogListReq
+	(*OperationLogListResp)(nil),   // 53: system.OperationLogListResp
+	(*OperationLogClearReq)(nil),   // 54: system.OperationLogClearReq
+	(*OperationLogClearResp)(nil),  // 55: system.OperationLogClearResp
 }
 var file_system_proto_depIdxs = []int32{
 	10, // 0: system.GetProfileResp.user:type_name -> system.User
@@ -3171,57 +3704,65 @@ var file_system_proto_depIdxs = []int32{
 	25, // 5: system.RoleDetailResp.role:type_name -> system.Role
 	38, // 6: system.Menu.children:type_name -> system.Menu
 	38, // 7: system.MenuListResp.list:type_name -> system.Menu
-	0,  // 8: system.System.Login:input_type -> system.LoginReq
-	2,  // 9: system.System.GetProfile:input_type -> system.GetProfileReq
-	4,  // 10: system.System.GetUserPerms:input_type -> system.GetUserPermsReq
-	6,  // 11: system.System.ChangePassword:input_type -> system.ChangePasswordReq
-	8,  // 12: system.System.UpdateProfile:input_type -> system.UpdateProfileReq
-	11, // 13: system.System.UserList:input_type -> system.UserListReq
-	13, // 14: system.System.UserDetail:input_type -> system.UserDetailReq
-	15, // 15: system.System.UserCreate:input_type -> system.UserCreateReq
-	17, // 16: system.System.UserUpdate:input_type -> system.UserUpdateReq
-	19, // 17: system.System.UserDelete:input_type -> system.UserDeleteReq
-	21, // 18: system.System.UserSetStatus:input_type -> system.UserSetStatusReq
-	23, // 19: system.System.UserResetPassword:input_type -> system.UserResetPasswordReq
-	26, // 20: system.System.RoleList:input_type -> system.RoleListReq
-	28, // 21: system.System.RoleDetail:input_type -> system.RoleDetailReq
-	30, // 22: system.System.RoleCreate:input_type -> system.RoleCreateReq
-	32, // 23: system.System.RoleUpdate:input_type -> system.RoleUpdateReq
-	34, // 24: system.System.RoleDelete:input_type -> system.RoleDeleteReq
-	36, // 25: system.System.RoleSetMenus:input_type -> system.RoleSetMenusReq
-	39, // 26: system.System.MenuList:input_type -> system.MenuListReq
-	41, // 27: system.System.MenuCreate:input_type -> system.MenuCreateReq
-	43, // 28: system.System.MenuUpdate:input_type -> system.MenuUpdateReq
-	45, // 29: system.System.MenuDelete:input_type -> system.MenuDeleteReq
-	47, // 30: system.System.Stats:input_type -> system.StatsReq
-	1,  // 31: system.System.Login:output_type -> system.LoginResp
-	3,  // 32: system.System.GetProfile:output_type -> system.GetProfileResp
-	5,  // 33: system.System.GetUserPerms:output_type -> system.GetUserPermsResp
-	7,  // 34: system.System.ChangePassword:output_type -> system.ChangePasswordResp
-	9,  // 35: system.System.UpdateProfile:output_type -> system.UpdateProfileResp
-	12, // 36: system.System.UserList:output_type -> system.UserListResp
-	14, // 37: system.System.UserDetail:output_type -> system.UserDetailResp
-	16, // 38: system.System.UserCreate:output_type -> system.UserCreateResp
-	18, // 39: system.System.UserUpdate:output_type -> system.UserUpdateResp
-	20, // 40: system.System.UserDelete:output_type -> system.UserDeleteResp
-	22, // 41: system.System.UserSetStatus:output_type -> system.UserSetStatusResp
-	24, // 42: system.System.UserResetPassword:output_type -> system.UserResetPasswordResp
-	27, // 43: system.System.RoleList:output_type -> system.RoleListResp
-	29, // 44: system.System.RoleDetail:output_type -> system.RoleDetailResp
-	31, // 45: system.System.RoleCreate:output_type -> system.RoleCreateResp
-	33, // 46: system.System.RoleUpdate:output_type -> system.RoleUpdateResp
-	35, // 47: system.System.RoleDelete:output_type -> system.RoleDeleteResp
-	37, // 48: system.System.RoleSetMenus:output_type -> system.RoleSetMenusResp
-	40, // 49: system.System.MenuList:output_type -> system.MenuListResp
-	42, // 50: system.System.MenuCreate:output_type -> system.MenuCreateResp
-	44, // 51: system.System.MenuUpdate:output_type -> system.MenuUpdateResp
-	46, // 52: system.System.MenuDelete:output_type -> system.MenuDeleteResp
-	48, // 53: system.System.Stats:output_type -> system.StatsResp
-	31, // [31:54] is the sub-list for method output_type
-	8,  // [8:31] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	49, // 8: system.OperationLogCreateReq.logs:type_name -> system.OperationLog
+	49, // 9: system.OperationLogListResp.list:type_name -> system.OperationLog
+	0,  // 10: system.System.Login:input_type -> system.LoginReq
+	2,  // 11: system.System.GetProfile:input_type -> system.GetProfileReq
+	4,  // 12: system.System.GetUserPerms:input_type -> system.GetUserPermsReq
+	6,  // 13: system.System.ChangePassword:input_type -> system.ChangePasswordReq
+	8,  // 14: system.System.UpdateProfile:input_type -> system.UpdateProfileReq
+	11, // 15: system.System.UserList:input_type -> system.UserListReq
+	13, // 16: system.System.UserDetail:input_type -> system.UserDetailReq
+	15, // 17: system.System.UserCreate:input_type -> system.UserCreateReq
+	17, // 18: system.System.UserUpdate:input_type -> system.UserUpdateReq
+	19, // 19: system.System.UserDelete:input_type -> system.UserDeleteReq
+	21, // 20: system.System.UserSetStatus:input_type -> system.UserSetStatusReq
+	23, // 21: system.System.UserResetPassword:input_type -> system.UserResetPasswordReq
+	26, // 22: system.System.RoleList:input_type -> system.RoleListReq
+	28, // 23: system.System.RoleDetail:input_type -> system.RoleDetailReq
+	30, // 24: system.System.RoleCreate:input_type -> system.RoleCreateReq
+	32, // 25: system.System.RoleUpdate:input_type -> system.RoleUpdateReq
+	34, // 26: system.System.RoleDelete:input_type -> system.RoleDeleteReq
+	36, // 27: system.System.RoleSetMenus:input_type -> system.RoleSetMenusReq
+	39, // 28: system.System.MenuList:input_type -> system.MenuListReq
+	41, // 29: system.System.MenuCreate:input_type -> system.MenuCreateReq
+	43, // 30: system.System.MenuUpdate:input_type -> system.MenuUpdateReq
+	45, // 31: system.System.MenuDelete:input_type -> system.MenuDeleteReq
+	47, // 32: system.System.Stats:input_type -> system.StatsReq
+	50, // 33: system.System.OperationLogCreate:input_type -> system.OperationLogCreateReq
+	52, // 34: system.System.OperationLogList:input_type -> system.OperationLogListReq
+	54, // 35: system.System.OperationLogClear:input_type -> system.OperationLogClearReq
+	1,  // 36: system.System.Login:output_type -> system.LoginResp
+	3,  // 37: system.System.GetProfile:output_type -> system.GetProfileResp
+	5,  // 38: system.System.GetUserPerms:output_type -> system.GetUserPermsResp
+	7,  // 39: system.System.ChangePassword:output_type -> system.ChangePasswordResp
+	9,  // 40: system.System.UpdateProfile:output_type -> system.UpdateProfileResp
+	12, // 41: system.System.UserList:output_type -> system.UserListResp
+	14, // 42: system.System.UserDetail:output_type -> system.UserDetailResp
+	16, // 43: system.System.UserCreate:output_type -> system.UserCreateResp
+	18, // 44: system.System.UserUpdate:output_type -> system.UserUpdateResp
+	20, // 45: system.System.UserDelete:output_type -> system.UserDeleteResp
+	22, // 46: system.System.UserSetStatus:output_type -> system.UserSetStatusResp
+	24, // 47: system.System.UserResetPassword:output_type -> system.UserResetPasswordResp
+	27, // 48: system.System.RoleList:output_type -> system.RoleListResp
+	29, // 49: system.System.RoleDetail:output_type -> system.RoleDetailResp
+	31, // 50: system.System.RoleCreate:output_type -> system.RoleCreateResp
+	33, // 51: system.System.RoleUpdate:output_type -> system.RoleUpdateResp
+	35, // 52: system.System.RoleDelete:output_type -> system.RoleDeleteResp
+	37, // 53: system.System.RoleSetMenus:output_type -> system.RoleSetMenusResp
+	40, // 54: system.System.MenuList:output_type -> system.MenuListResp
+	42, // 55: system.System.MenuCreate:output_type -> system.MenuCreateResp
+	44, // 56: system.System.MenuUpdate:output_type -> system.MenuUpdateResp
+	46, // 57: system.System.MenuDelete:output_type -> system.MenuDeleteResp
+	48, // 58: system.System.Stats:output_type -> system.StatsResp
+	51, // 59: system.System.OperationLogCreate:output_type -> system.OperationLogCreateResp
+	53, // 60: system.System.OperationLogList:output_type -> system.OperationLogListResp
+	55, // 61: system.System.OperationLogClear:output_type -> system.OperationLogClearResp
+	36, // [36:62] is the sub-list for method output_type
+	10, // [10:36] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_system_proto_init() }
@@ -3236,7 +3777,7 @@ func file_system_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_system_proto_rawDesc), len(file_system_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   49,
+			NumMessages:   56,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
