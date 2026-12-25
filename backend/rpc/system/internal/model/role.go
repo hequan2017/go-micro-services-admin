@@ -100,6 +100,13 @@ func (m *RoleModel) ExistsByCode(ctx context.Context, code string, excludeID uin
 	return exists(db)
 }
 
+// Count 返回角色总数，首页统计用。
+func (m *RoleModel) Count(ctx context.Context) (int64, error) {
+	var count int64
+	err := m.db.WithContext(ctx).Model(&Role{}).Count(&count).Error
+	return count, errorx.Wrap(err)
+}
+
 // Insert 新增角色并绑定菜单，ID 写回 role.ID。
 func (m *RoleModel) Insert(ctx context.Context, role *Role, menus []Menu) error {
 	err := m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {

@@ -92,6 +92,13 @@ func (m *MenuModel) CountChildren(ctx context.Context, parentID uint64) (int64, 
 	return count, errorx.Wrap(err)
 }
 
+// Count 返回菜单总数（含按钮），首页统计用。
+func (m *MenuModel) Count(ctx context.Context) (int64, error) {
+	var count int64
+	err := m.db.WithContext(ctx).Model(&Menu{}).Count(&count).Error
+	return count, errorx.Wrap(err)
+}
+
 // ExistsPermission 判断权限码是否已被占用，excludeID 大于 0 时排除这个 ID（用于修改时判重）。
 func (m *MenuModel) ExistsPermission(ctx context.Context, permission string, excludeID uint64) (bool, error) {
 	db := m.db.WithContext(ctx).Model(&Menu{}).Where("permission = ?", permission)

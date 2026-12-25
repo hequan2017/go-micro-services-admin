@@ -75,6 +75,13 @@ func (m *ArticleModel) List(ctx context.Context, q ArticleQuery) (articles []*Ar
 	return articles, total, nil
 }
 
+// Count 返回文章总数，首页统计用。
+func (m *ArticleModel) Count(ctx context.Context) (int64, error) {
+	var count int64
+	err := m.db.WithContext(ctx).Model(&Article{}).Count(&count).Error
+	return count, errorx.Wrap(err)
+}
+
 // FindById 按 ID 查询，不存在时返回 errorx.ErrNotFound。
 func (m *ArticleModel) FindById(ctx context.Context, id uint64) (*Article, error) {
 	var article Article

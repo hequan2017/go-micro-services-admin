@@ -175,6 +175,13 @@ func (m *UserModel) CountEnabledByRoleCode(ctx context.Context, code string, exc
 	return count, errorx.Wrap(err)
 }
 
+// Count 返回用户总数，首页统计用。
+func (m *UserModel) Count(ctx context.Context) (int64, error) {
+	var count int64
+	err := m.db.WithContext(ctx).Model(&User{}).Count(&count).Error
+	return count, errorx.Wrap(err)
+}
+
 // Insert 新增用户并绑定角色，ID 写回 user.ID。
 func (m *UserModel) Insert(ctx context.Context, user *User, roles []Role) error {
 	err := m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -205,6 +212,15 @@ func (m *UserModel) Update(ctx context.Context, user *User, roles []Role) error 
 		})
 	})
 	return wrapWriteErr(err)
+}
+
+// UpdateProfile 修改用户自己的昵称、邮箱、手机、头像，给"个人中心"用。
+// 只动这几列，不涉及角色和状态，所以不需要超级管理员保护。
+func (m *UserModel) UpdateProfile(ctx context.Context, user *User) error {
+	err := m.db.WithContext(ctx).Model(&User{}).Where("id = ?", user.ID).
+		Select("nickname", "email", "mobile", "avatar").
+		Updates(user).Error
+	return errorx.Wrap(err)
 }
 
 // UpdateStatus 启用或禁用用户。

@@ -23,8 +23,11 @@ func NewArticleCountLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Arti
 	}
 }
 
+// ArticleCount 返回文章总数，首页统计用。
 func (l *ArticleCountLogic) ArticleCount(in *pb.ArticleCountReq) (*pb.ArticleCountResp, error) {
-	// todo: add your logic here and delete this line
-
-	return &pb.ArticleCountResp{}, nil
+	count, err := l.svcCtx.Articles.Count(l.ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &pb.ArticleCountResp{Count: count}, nil
 }
