@@ -47,3 +47,8 @@ func (s *ExampleServer) ArticleDelete(ctx context.Context, in *pb.ArticleDeleteR
 	l := examplelogic.NewArticleDeleteLogic(ctx, s.svcCtx)
 	return l.ArticleDelete(in)
 }
+
+func (s *ExampleServer) ArticleCount(ctx context.Context, in *pb.ArticleCountReq) (*pb.ArticleCountResp, error) {
+	l := examplelogic.NewArticleCountLogic(ctx, s.svcCtx)
+	return l.ArticleCount(in)
+}

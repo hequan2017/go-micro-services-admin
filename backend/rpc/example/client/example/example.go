@@ -15,6 +15,8 @@ import (
 
 type (
 	Article           = pb.Article
+	ArticleCountReq   = pb.ArticleCountReq
+	ArticleCountResp  = pb.ArticleCountResp
 	ArticleCreateReq  = pb.ArticleCreateReq
 	ArticleCreateResp = pb.ArticleCreateResp
 	ArticleDeleteReq  = pb.ArticleDeleteReq
@@ -32,6 +34,7 @@ type (
 		ArticleCreate(ctx context.Context, in *ArticleCreateReq, opts ...grpc.CallOption) (*ArticleCreateResp, error)
 		ArticleUpdate(ctx context.Context, in *ArticleUpdateReq, opts ...grpc.CallOption) (*ArticleUpdateResp, error)
 		ArticleDelete(ctx context.Context, in *ArticleDeleteReq, opts ...grpc.CallOption) (*ArticleDeleteResp, error)
+		ArticleCount(ctx context.Context, in *ArticleCountReq, opts ...grpc.CallOption) (*ArticleCountResp, error)
 	}
 
 	defaultExample struct {
@@ -68,4 +71,9 @@ func (m *defaultExample) ArticleUpdate(ctx context.Context, in *ArticleUpdateReq
 func (m *defaultExample) ArticleDelete(ctx context.Context, in *ArticleDeleteReq, opts ...grpc.CallOption) (*ArticleDeleteResp, error) {
 	client := pb.NewExampleClient(m.cli.Conn())
 	return client.ArticleDelete(ctx, in, opts...)
+}
+
+func (m *defaultExample) ArticleCount(ctx context.Context, in *ArticleCountReq, opts ...grpc.CallOption) (*ArticleCountResp, error) {
+	client := pb.NewExampleClient(m.cli.Conn())
+	return client.ArticleCount(ctx, in, opts...)
 }

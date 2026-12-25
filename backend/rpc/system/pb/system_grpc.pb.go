@@ -22,6 +22,8 @@ const (
 	System_Login_FullMethodName             = "/system.System/Login"
 	System_GetProfile_FullMethodName        = "/system.System/GetProfile"
 	System_GetUserPerms_FullMethodName      = "/system.System/GetUserPerms"
+	System_ChangePassword_FullMethodName    = "/system.System/ChangePassword"
+	System_UpdateProfile_FullMethodName     = "/system.System/UpdateProfile"
 	System_UserList_FullMethodName          = "/system.System/UserList"
 	System_UserDetail_FullMethodName        = "/system.System/UserDetail"
 	System_UserCreate_FullMethodName        = "/system.System/UserCreate"
@@ -39,6 +41,7 @@ const (
 	System_MenuCreate_FullMethodName        = "/system.System/MenuCreate"
 	System_MenuUpdate_FullMethodName        = "/system.System/MenuUpdate"
 	System_MenuDelete_FullMethodName        = "/system.System/MenuDelete"
+	System_Stats_FullMethodName             = "/system.System/Stats"
 )
 
 // SystemClient is the client API for System service.
@@ -49,6 +52,8 @@ type SystemClient interface {
 	Login(ctx context.Context, in *LoginReq, opts ...grpc.CallOption) (*LoginResp, error)
 	GetProfile(ctx context.Context, in *GetProfileReq, opts ...grpc.CallOption) (*GetProfileResp, error)
 	GetUserPerms(ctx context.Context, in *GetUserPermsReq, opts ...grpc.CallOption) (*GetUserPermsResp, error)
+	ChangePassword(ctx context.Context, in *ChangePasswordReq, opts ...grpc.CallOption) (*ChangePasswordResp, error)
+	UpdateProfile(ctx context.Context, in *UpdateProfileReq, opts ...grpc.CallOption) (*UpdateProfileResp, error)
 	// 用户
 	UserList(ctx context.Context, in *UserListReq, opts ...grpc.CallOption) (*UserListResp, error)
 	UserDetail(ctx context.Context, in *UserDetailReq, opts ...grpc.CallOption) (*UserDetailResp, error)
@@ -69,6 +74,8 @@ type SystemClient interface {
 	MenuCreate(ctx context.Context, in *MenuCreateReq, opts ...grpc.CallOption) (*MenuCreateResp, error)
 	MenuUpdate(ctx context.Context, in *MenuUpdateReq, opts ...grpc.CallOption) (*MenuUpdateResp, error)
 	MenuDelete(ctx context.Context, in *MenuDeleteReq, opts ...grpc.CallOption) (*MenuDeleteResp, error)
+	// 统计
+	Stats(ctx context.Context, in *StatsReq, opts ...grpc.CallOption) (*StatsResp, error)
 }
 
 type systemClient struct {
@@ -103,6 +110,26 @@ func (c *systemClient) GetUserPerms(ctx context.Context, in *GetUserPermsReq, op
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetUserPermsResp)
 	err := c.cc.Invoke(ctx, System_GetUserPerms_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *systemClient) ChangePassword(ctx context.Context, in *ChangePasswordReq, opts ...grpc.CallOption) (*ChangePasswordResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ChangePasswordResp)
+	err := c.cc.Invoke(ctx, System_ChangePassword_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *systemClient) UpdateProfile(ctx context.Context, in *UpdateProfileReq, opts ...grpc.CallOption) (*UpdateProfileResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateProfileResp)
+	err := c.cc.Invoke(ctx, System_UpdateProfile_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -279,6 +306,16 @@ func (c *systemClient) MenuDelete(ctx context.Context, in *MenuDeleteReq, opts .
 	return out, nil
 }
 
+func (c *systemClient) Stats(ctx context.Context, in *StatsReq, opts ...grpc.CallOption) (*StatsResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StatsResp)
+	err := c.cc.Invoke(ctx, System_Stats_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SystemServer is the server API for System service.
 // All implementations must embed UnimplementedSystemServer
 // for forward compatibility.
@@ -287,6 +324,8 @@ type SystemServer interface {
 	Login(context.Context, *LoginReq) (*LoginResp, error)
 	GetProfile(context.Context, *GetProfileReq) (*GetProfileResp, error)
 	GetUserPerms(context.Context, *GetUserPermsReq) (*GetUserPermsResp, error)
+	ChangePassword(context.Context, *ChangePasswordReq) (*ChangePasswordResp, error)
+	UpdateProfile(context.Context, *UpdateProfileReq) (*UpdateProfileResp, error)
 	// 用户
 	UserList(context.Context, *UserListReq) (*UserListResp, error)
 	UserDetail(context.Context, *UserDetailReq) (*UserDetailResp, error)
@@ -307,6 +346,8 @@ type SystemServer interface {
 	MenuCreate(context.Context, *MenuCreateReq) (*MenuCreateResp, error)
 	MenuUpdate(context.Context, *MenuUpdateReq) (*MenuUpdateResp, error)
 	MenuDelete(context.Context, *MenuDeleteReq) (*MenuDeleteResp, error)
+	// 统计
+	Stats(context.Context, *StatsReq) (*StatsResp, error)
 	mustEmbedUnimplementedSystemServer()
 }
 
@@ -325,6 +366,12 @@ func (UnimplementedSystemServer) GetProfile(context.Context, *GetProfileReq) (*G
 }
 func (UnimplementedSystemServer) GetUserPerms(context.Context, *GetUserPermsReq) (*GetUserPermsResp, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetUserPerms not implemented")
+}
+func (UnimplementedSystemServer) ChangePassword(context.Context, *ChangePasswordReq) (*ChangePasswordResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChangePassword not implemented")
+}
+func (UnimplementedSystemServer) UpdateProfile(context.Context, *UpdateProfileReq) (*UpdateProfileResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateProfile not implemented")
 }
 func (UnimplementedSystemServer) UserList(context.Context, *UserListReq) (*UserListResp, error) {
 	return nil, status.Error(codes.Unimplemented, "method UserList not implemented")
@@ -376,6 +423,9 @@ func (UnimplementedSystemServer) MenuUpdate(context.Context, *MenuUpdateReq) (*M
 }
 func (UnimplementedSystemServer) MenuDelete(context.Context, *MenuDeleteReq) (*MenuDeleteResp, error) {
 	return nil, status.Error(codes.Unimplemented, "method MenuDelete not implemented")
+}
+func (UnimplementedSystemServer) Stats(context.Context, *StatsReq) (*StatsResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method Stats not implemented")
 }
 func (UnimplementedSystemServer) mustEmbedUnimplementedSystemServer() {}
 func (UnimplementedSystemServer) testEmbeddedByValue()                {}
@@ -448,6 +498,42 @@ func _System_GetUserPerms_Handler(srv interface{}, ctx context.Context, dec func
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SystemServer).GetUserPerms(ctx, req.(*GetUserPermsReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _System_ChangePassword_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ChangePasswordReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemServer).ChangePassword(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: System_ChangePassword_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemServer).ChangePassword(ctx, req.(*ChangePasswordReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _System_UpdateProfile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateProfileReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemServer).UpdateProfile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: System_UpdateProfile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemServer).UpdateProfile(ctx, req.(*UpdateProfileReq))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -758,6 +844,24 @@ func _System_MenuDelete_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
+func _System_Stats_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StatsReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SystemServer).Stats(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: System_Stats_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SystemServer).Stats(ctx, req.(*StatsReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // System_ServiceDesc is the grpc.ServiceDesc for System service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -776,6 +880,14 @@ var System_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetUserPerms",
 			Handler:    _System_GetUserPerms_Handler,
+		},
+		{
+			MethodName: "ChangePassword",
+			Handler:    _System_ChangePassword_Handler,
+		},
+		{
+			MethodName: "UpdateProfile",
+			Handler:    _System_UpdateProfile_Handler,
 		},
 		{
 			MethodName: "UserList",
@@ -844,6 +956,10 @@ var System_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "MenuDelete",
 			Handler:    _System_MenuDelete_Handler,
+		},
+		{
+			MethodName: "Stats",
+			Handler:    _System_Stats_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

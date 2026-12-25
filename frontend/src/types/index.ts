@@ -140,8 +140,8 @@ export interface UserCreateReq {
   roleIds?: number[]
 }
 
-/** 修改用户时不包含用户名和密码 */
-export type UserUpdateReq = Omit<UserCreateReq, 'username' | 'password'> & { id: number }
+/** 修改用户时不包含用户名和密码；启停走单独的接口（PUT /users/:id/status） */
+export type UserUpdateReq = Omit<UserCreateReq, 'username' | 'password' | 'status'> & { id: number }
 
 // ---------------- 角色 ----------------
 
@@ -172,8 +172,9 @@ export interface RoleCreateReq {
 
 export type RoleUpdateReq = Omit<RoleCreateReq, 'menuIds'> & { id: number }
 
-/** 角色详情比列表多一个菜单 ID 列表 */
-export interface RoleDetail extends Role {
+/** 角色详情接口的返回：角色本身，加上它绑定的菜单 ID */
+export interface RoleDetailResp {
+  role: Role
   menuIds: number[]
 }
 

@@ -40,6 +40,10 @@ func (l *UserSetStatusLogic) UserSetStatus(in *pb.UserSetStatusReq) (*pb.UserSet
 	if err != nil {
 		return nil, err
 	}
+	// 启用或禁用超级管理员只能由超级管理员来做
+	if err := requireSuperAdmin(l.ctx, l.svcCtx, isSuperAdmin(user)); err != nil {
+		return nil, err
+	}
 	if err := protectLastSuperAdmin(l.ctx, l.svcCtx, user, disabling); err != nil {
 		return nil, err
 	}

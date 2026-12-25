@@ -596,6 +596,87 @@ func (*ArticleDeleteResp) Descriptor() ([]byte, []int) {
 	return file_example_proto_rawDescGZIP(), []int{10}
 }
 
+// 首页展示用的数量统计
+type ArticleCountReq struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArticleCountReq) Reset() {
+	*x = ArticleCountReq{}
+	mi := &file_example_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArticleCountReq) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArticleCountReq) ProtoMessage() {}
+
+func (x *ArticleCountReq) ProtoReflect() protoreflect.Message {
+	mi := &file_example_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArticleCountReq.ProtoReflect.Descriptor instead.
+func (*ArticleCountReq) Descriptor() ([]byte, []int) {
+	return file_example_proto_rawDescGZIP(), []int{11}
+}
+
+type ArticleCountResp struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Count         int64                  `protobuf:"varint,1,opt,name=count,proto3" json:"count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArticleCountResp) Reset() {
+	*x = ArticleCountResp{}
+	mi := &file_example_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArticleCountResp) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArticleCountResp) ProtoMessage() {}
+
+func (x *ArticleCountResp) ProtoReflect() protoreflect.Message {
+	mi := &file_example_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArticleCountResp.ProtoReflect.Descriptor instead.
+func (*ArticleCountResp) Descriptor() ([]byte, []int) {
+	return file_example_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ArticleCountResp) GetCount() int64 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
 var File_example_proto protoreflect.FileDescriptor
 
 const file_example_proto_rawDesc = "" +
@@ -635,13 +716,17 @@ const file_example_proto_rawDesc = "" +
 	"\x11ArticleUpdateResp\"\"\n" +
 	"\x10ArticleDeleteReq\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\"\x13\n" +
-	"\x11ArticleDeleteResp2\xeb\x02\n" +
+	"\x11ArticleDeleteResp\"\x11\n" +
+	"\x0fArticleCountReq\"(\n" +
+	"\x10ArticleCountResp\x12\x14\n" +
+	"\x05count\x18\x01 \x01(\x03R\x05count2\xb0\x03\n" +
 	"\aExample\x12@\n" +
 	"\vArticleList\x12\x17.example.ArticleListReq\x1a\x18.example.ArticleListResp\x12F\n" +
 	"\rArticleDetail\x12\x19.example.ArticleDetailReq\x1a\x1a.example.ArticleDetailResp\x12F\n" +
 	"\rArticleCreate\x12\x19.example.ArticleCreateReq\x1a\x1a.example.ArticleCreateResp\x12F\n" +
 	"\rArticleUpdate\x12\x19.example.ArticleUpdateReq\x1a\x1a.example.ArticleUpdateResp\x12F\n" +
-	"\rArticleDelete\x12\x19.example.ArticleDeleteReq\x1a\x1a.example.ArticleDeleteRespB\x06Z\x04./pbb\x06proto3"
+	"\rArticleDelete\x12\x19.example.ArticleDeleteReq\x1a\x1a.example.ArticleDeleteResp\x12C\n" +
+	"\fArticleCount\x12\x18.example.ArticleCountReq\x1a\x19.example.ArticleCountRespB\x06Z\x04./pbb\x06proto3"
 
 var (
 	file_example_proto_rawDescOnce sync.Once
@@ -655,7 +740,7 @@ func file_example_proto_rawDescGZIP() []byte {
 	return file_example_proto_rawDescData
 }
 
-var file_example_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_example_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_example_proto_goTypes = []any{
 	(*Article)(nil),           // 0: example.Article
 	(*ArticleListReq)(nil),    // 1: example.ArticleListReq
@@ -668,6 +753,8 @@ var file_example_proto_goTypes = []any{
 	(*ArticleUpdateResp)(nil), // 8: example.ArticleUpdateResp
 	(*ArticleDeleteReq)(nil),  // 9: example.ArticleDeleteReq
 	(*ArticleDeleteResp)(nil), // 10: example.ArticleDeleteResp
+	(*ArticleCountReq)(nil),   // 11: example.ArticleCountReq
+	(*ArticleCountResp)(nil),  // 12: example.ArticleCountResp
 }
 var file_example_proto_depIdxs = []int32{
 	0,  // 0: example.ArticleListResp.list:type_name -> example.Article
@@ -677,13 +764,15 @@ var file_example_proto_depIdxs = []int32{
 	5,  // 4: example.Example.ArticleCreate:input_type -> example.ArticleCreateReq
 	7,  // 5: example.Example.ArticleUpdate:input_type -> example.ArticleUpdateReq
 	9,  // 6: example.Example.ArticleDelete:input_type -> example.ArticleDeleteReq
-	2,  // 7: example.Example.ArticleList:output_type -> example.ArticleListResp
-	4,  // 8: example.Example.ArticleDetail:output_type -> example.ArticleDetailResp
-	6,  // 9: example.Example.ArticleCreate:output_type -> example.ArticleCreateResp
-	8,  // 10: example.Example.ArticleUpdate:output_type -> example.ArticleUpdateResp
-	10, // 11: example.Example.ArticleDelete:output_type -> example.ArticleDeleteResp
-	7,  // [7:12] is the sub-list for method output_type
-	2,  // [2:7] is the sub-list for method input_type
+	11, // 7: example.Example.ArticleCount:input_type -> example.ArticleCountReq
+	2,  // 8: example.Example.ArticleList:output_type -> example.ArticleListResp
+	4,  // 9: example.Example.ArticleDetail:output_type -> example.ArticleDetailResp
+	6,  // 10: example.Example.ArticleCreate:output_type -> example.ArticleCreateResp
+	8,  // 11: example.Example.ArticleUpdate:output_type -> example.ArticleUpdateResp
+	10, // 12: example.Example.ArticleDelete:output_type -> example.ArticleDeleteResp
+	12, // 13: example.Example.ArticleCount:output_type -> example.ArticleCountResp
+	8,  // [8:14] is the sub-list for method output_type
+	2,  // [2:8] is the sub-list for method input_type
 	2,  // [2:2] is the sub-list for extension type_name
 	2,  // [2:2] is the sub-list for extension extendee
 	0,  // [0:2] is the sub-list for field type_name
@@ -700,7 +789,7 @@ func file_example_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_example_proto_rawDesc), len(file_example_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

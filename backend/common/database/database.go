@@ -7,10 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"regexp"
 	"time"
 
 	gosqlmysql "github.com/go-sql-driver/mysql"
+	"github.com/hequan2017/go-micro-services-admin/common/errorx"
 	"github.com/zeromicro/go-zero/core/logc"
 	"github.com/zeromicro/go-zero/core/logx"
 	gormmysql "gorm.io/driver/mysql"
@@ -58,7 +60,11 @@ func MustConnect(c DatabaseConf, models ...any) *gorm.DB {
 	return db
 }
 
+// maxOffset 是 OFFSET 的上限。再大的偏移量查不出任何记录，只会在大表上空转，还会让乘法溢出。
+const maxOffset int64 = math.MaxInt32
+
 // Pagination 把页码换算成 OFFSET / LIMIT，并对越界值兜底：page 最小为 1，pageSize 限制在 [1, max]。
+// 超过 maxOffset 的页码按 maxOffset 处理，查出来是空列表，不会溢出成一个小的偏移量。
 func Pagination(page, pageSize, max int64) (offset, limit int) {
 	if page < 1 {
 		page = 1
@@ -69,7 +75,29 @@ func Pagination(page, pageSize, max int64) (offset, limit int) {
 	if pageSize > max {
 		pageSize = max
 	}
+	// page 是请求方传来的，可以大到 MaxInt64，先除后乘避免溢出
+	if page-1 > maxOffset/pageSize {
+		return int(maxOffset), int(pageSize)
+	}
 	return int((page - 1) * pageSize), int(pageSize)
+}
+
+// WithNamedLock 在 MySQL 命名锁的保护下执行 fn，用来让多个服务实例同时启动时只有一个在初始化数据。
+// 锁属于获取它的那条连接，连接断开时自动释放，所以 fn 出错或者进程退出都不会把锁留在手上。
+// name 是锁的名字，wait 是等锁的最长时间，等到超时返回服务器内部错误。
+func WithNamedLock(db *gorm.DB, name string, wait time.Duration, fn func() error) error {
+	return db.Connection(func(conn *gorm.DB) error {
+		// GET_LOCK 拿到锁返回 1，等待超时返回 0
+		var got sql.NullInt64
+		if err := conn.Raw("SELECT GET_LOCK(?, ?)", name, int(wait.Seconds())).Scan(&got).Error; err != nil {
+			return errorx.Wrap(err)
+		}
+		if !got.Valid || got.Int64 != 1 {
+			return errorx.Newf(errorx.CodeServerError, "等待数据库锁 %s 超时", name)
+		}
+		defer conn.Exec("SELECT RELEASE_LOCK(?)", name)
+		return fn()
+	})
 }
 
 var databaseNamePattern = regexp.MustCompile(`^[A-Za-z0-9_]{1,64}$`)
@@ -170,4 +198,11 @@ func (l *gormLogger) Trace(ctx context.Context, begin time.Time, fc func() (stri
 func IsDuplicateKey(err error) bool {
 	var mysqlErr *gosqlmysql.MySQLError
 	return errors.As(err, &mysqlErr) && mysqlErr.Number == 1062
+}
+
+// IsLockContention 判断是否是死锁（1213）或锁等待超时（1205）。
+// 并发修改同几行数据时会出现，不算服务器故障，调用方重试一般就能成功。
+func IsLockContention(err error) bool {
+	var mysqlErr *gosqlmysql.MySQLError
+	return errors.As(err, &mysqlErr) && (mysqlErr.Number == 1213 || mysqlErr.Number == 1205)
 }

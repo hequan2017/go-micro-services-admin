@@ -5,12 +5,15 @@ package model
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
+	"github.com/hequan2017/go-micro-services-admin/common/auth"
 	"github.com/hequan2017/go-micro-services-admin/common/database"
 	"github.com/hequan2017/go-micro-services-admin/common/errorx"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // 通用状态值
@@ -18,6 +21,10 @@ const (
 	StatusDisabled uint32 = 0
 	StatusEnabled  uint32 = 1
 )
+
+// ErrLastSuperAdmin 在一次操作会让系统失去最后一个启用的超级管理员时返回。
+// 真出现这种情况，就没有人能再管理用户和角色，只能直接改数据库。
+var ErrLastSuperAdmin = errorx.New(errorx.CodeHasRelations, "系统至少需要保留一个启用的超级管理员")
 
 // dummyHash 在用户不存在时也执行一次同样耗时的密码比较，避免通过响应时间探测用户名是否存在。
 var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("go-micro-services-admin"), bcrypt.DefaultCost)
@@ -47,8 +54,9 @@ type User struct {
 	Email    string `gorm:"type:varchar(128);not null;default:''" json:"email"`
 	Mobile   string `gorm:"type:varchar(32);not null;default:''" json:"mobile"`
 	Avatar   string `gorm:"type:varchar(255);not null;default:''" json:"avatar"`
-	// 1 启用，0 禁用
-	Status uint32 `gorm:"type:tinyint unsigned;not null;default:1" json:"status"`
+	// 1 启用，0 禁用。
+	// 不要给这一列加 default:1：GORM 新增记录时会把带默认值的零值换成默认值，"新增一个禁用用户"就会存成启用
+	Status uint32 `gorm:"type:tinyint unsigned;not null" json:"status"`
 	Remark string `gorm:"type:varchar(255);not null;default:''" json:"remark"`
 	// 多对多，中间表 user_roles(user_id, role_id)。用 Preload("Roles") 加载
 	Roles []Role `gorm:"many2many:user_roles;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" json:"roles,omitempty"`
@@ -151,15 +159,19 @@ func (m *UserModel) CountByRole(ctx context.Context, roleID uint64) (int64, erro
 }
 
 // CountEnabledByRoleCode 返回拥有指定角色、且处于启用状态的用户数，
-// 用来保证系统里始终留着一个能用的超级管理员。
-func (m *UserModel) CountEnabledByRoleCode(ctx context.Context, code string) (int64, error) {
-	var count int64
-	err := m.db.WithContext(ctx).
+// 用来保证系统里始终留着一个能用的超级管理员。excludeUserID 大于 0 时不统计这个用户
+// （它就是被操作的那个人，要问的是"除了它还有没有别人"）。
+func (m *UserModel) CountEnabledByRoleCode(ctx context.Context, code string, excludeUserID uint64) (int64, error) {
+	db := m.db.WithContext(ctx).
 		Table("user_roles AS ur").
 		Joins("JOIN roles AS r ON r.id = ur.role_id").
 		Joins("JOIN users AS u ON u.id = ur.user_id").
-		Where("r.code = ? AND u.status = ?", code, StatusEnabled).
-		Count(&count).Error
+		Where("r.code = ? AND u.status = ?", code, StatusEnabled)
+	if excludeUserID > 0 {
+		db = db.Where("u.id <> ?", excludeUserID)
+	}
+	var count int64
+	err := db.Count(&count).Error
 	return count, errorx.Wrap(err)
 }
 
@@ -183,20 +195,26 @@ func (m *UserModel) Insert(ctx context.Context, user *User, roles []Role) error 
 // Update 修改昵称、邮箱、手机、头像、备注，并整体替换角色绑定。
 func (m *UserModel) Update(ctx context.Context, user *User, roles []Role) error {
 	err := m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Model(&User{}).Where("id = ?", user.ID).
-			Select("nickname", "email", "mobile", "avatar", "remark").
-			Updates(user).Error; err != nil {
-			return err
-		}
-		return tx.Model(user).Association("Roles").Replace(&roles)
+		return withSuperAdminGuard(tx, user.ID, func() error {
+			if err := tx.Model(&User{}).Where("id = ?", user.ID).
+				Select("nickname", "email", "mobile", "avatar", "remark").
+				Updates(user).Error; err != nil {
+				return err
+			}
+			return tx.Model(user).Association("Roles").Replace(&roles)
+		})
 	})
-	return errorx.Wrap(err)
+	return wrapWriteErr(err)
 }
 
 // UpdateStatus 启用或禁用用户。
 func (m *UserModel) UpdateStatus(ctx context.Context, id uint64, status uint32) error {
-	err := m.db.WithContext(ctx).Model(&User{}).Where("id = ?", id).Update("status", status).Error
-	return errorx.Wrap(err)
+	err := m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		return withSuperAdminGuard(tx, id, func() error {
+			return tx.Model(&User{}).Where("id = ?", id).Update("status", status).Error
+		})
+	})
+	return wrapWriteErr(err)
 }
 
 // UpdatePassword 保存新的密码哈希。
@@ -207,7 +225,63 @@ func (m *UserModel) UpdatePassword(ctx context.Context, id uint64, password stri
 
 // Delete 删除用户。Select("Roles") 让 GORM 同时清掉 user_roles 里的关联。
 func (m *UserModel) Delete(ctx context.Context, id uint64) error {
-	err := m.db.WithContext(ctx).Select("Roles").Delete(&User{}, id).Error
+	err := m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		return withSuperAdminGuard(tx, id, func() error {
+			return tx.Select("Roles").Delete(&User{}, id).Error
+		})
+	})
+	return wrapWriteErr(err)
+}
+
+// withSuperAdminGuard 在事务里执行 write，并保证系统里始终留着一个启用的超级管理员。
+//
+// 事务一开始就加锁读出全部启用的超级管理员，有两个作用：
+//   - 判断这次操作动的会不会是其中一个（降级、禁用、删除）。不是的话直接写入，不再检查；
+//   - 让并发的同类事务在这里排队。两个超级管理员同时互相禁用时，后到的那个等对方提交之后才读到结果，
+//     写入之后复查就会发现已经没有别人了，于是回滚。先写入再加锁读的话，两边各锁一行再等对方，会死锁。
+//
+// logic 层在写入之前已经检查过一次，那里是为了给出清楚的错误；这里是并发时的兜底。
+func withSuperAdminGuard(tx *gorm.DB, userID uint64, write func() error) error {
+	enabled, err := lockEnabledSuperAdmins(tx)
+	if err != nil {
+		return err
+	}
+	if !slices.Contains(enabled, userID) {
+		return write()
+	}
+	if err := write(); err != nil {
+		return err
+	}
+	enabled, err = lockEnabledSuperAdmins(tx)
+	if err != nil {
+		return err
+	}
+	if len(enabled) == 0 {
+		return ErrLastSuperAdmin
+	}
+	return nil
+}
+
+// lockEnabledSuperAdmins 加锁读出全部启用的超级管理员的 ID，按 ID 升序。
+// 必须用 FOR UPDATE：普通读用的是事务开始时的快照，看不到另一个事务刚提交的修改。
+func lockEnabledSuperAdmins(tx *gorm.DB) ([]uint64, error) {
+	var ids []uint64
+	err := tx.Table("users AS u").
+		Joins("JOIN user_roles AS ur ON ur.user_id = u.id").
+		Joins("JOIN roles AS r ON r.id = ur.role_id").
+		Where("r.code = ? AND u.status = ?", auth.SuperAdminRole, StatusEnabled).
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		Order("u.id ASC").
+		Pluck("u.id", &ids).Error
+	return ids, errorx.Wrap(err)
+}
+
+// wrapWriteErr 把写操作的错误归一成业务错误。死锁和锁等待超时是并发操作同几行数据造成的，
+// 重试一般就能成功，不按服务器内部错误处理。
+func wrapWriteErr(err error) error {
+	if database.IsLockContention(err) {
+		return errorx.New(errorx.CodeTooManyCalls, "操作和其它请求冲突了，请重试").WithCause(err)
+	}
 	return errorx.Wrap(err)
 }
 
@@ -223,7 +297,9 @@ func (m *UserModel) FindRoleCodes(ctx context.Context, userID uint64) ([]string,
 	return codes, errorx.Wrap(err)
 }
 
-// FindPermissions 返回用户的全部权限码，来自其启用角色绑定的菜单（菜单和按钮的 permission 字段）。
+// FindPermissions 返回用户的全部权限码，来自其启用角色绑定的菜单和按钮的 permission 字段。
+// 被禁用的按钮不再授予权限，否则界面上的"禁用"对接口没有任何作用。
+// 目录和菜单的"隐藏"只影响侧边栏显示，页面的查看权限保留。
 func (m *UserModel) FindPermissions(ctx context.Context, userID uint64) ([]string, error) {
 	var perms []string
 	err := m.db.WithContext(ctx).
@@ -232,6 +308,7 @@ func (m *UserModel) FindPermissions(ctx context.Context, userID uint64) ([]strin
 		Joins("JOIN role_menus AS rm ON rm.role_id = ur.role_id").
 		Joins("JOIN menus AS m ON m.id = rm.menu_id").
 		Where("ur.user_id = ? AND r.status = ? AND m.permission <> ''", userID, StatusEnabled).
+		Where("(m.type <> ? OR m.status = ?)", MenuTypeButton, StatusEnabled).
 		Distinct().
 		Pluck("m.permission", &perms).Error
 	return perms, errorx.Wrap(err)

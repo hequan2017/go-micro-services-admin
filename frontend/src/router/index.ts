@@ -62,7 +62,8 @@ export function addDynamicRoutes(menus: Menu[]) {
     addRoute(route)
   }
   const first = dynamicRoutes[0]
-  if (first) homePath.value = firstLeafPath(first)
+  // 一个菜单都没有时回到 403。不能留着上一次的首页：那是一个已经清掉的路由，跳过去只会到 404
+  homePath.value = first ? firstLeafPath(first) : '/403'
 }
 
 export function resetDynamicRoutes() {
@@ -126,8 +127,9 @@ router.beforeEach(async (to) => {
       return { path: '/login', query: { redirect: to.fullPath } }
     }
     addDynamicRoutes(userStore.menus)
-    // 路由是刚注册的，用同样的地址重新导航一次才会命中
-    return { path: to.fullPath, replace: true }
+    // 路由是刚注册的，用同样的地址重新导航一次才会命中。查询参数和锚点要单独带上：
+    // 只给 path 的话，地址里的 ? 和 # 后面的部分会被丢掉
+    return { path: to.path, query: to.query, hash: to.hash, replace: true }
   }
 
   // 访问根地址：跳到菜单里的第一个页面；一个菜单都没有时是 403

@@ -57,10 +57,17 @@ message ArticleDeleteReq {
 }
 message ArticleDeleteResp {}
 
+// 首页展示用的数量统计
+message ArticleCountReq {}
+message ArticleCountResp {
+  int64 count = 1;
+}
+
 service Example {
   rpc ArticleList(ArticleListReq) returns (ArticleListResp);
   rpc ArticleDetail(ArticleDetailReq) returns (ArticleDetailResp);
   rpc ArticleCreate(ArticleCreateReq) returns (ArticleCreateResp);
   rpc ArticleUpdate(ArticleUpdateReq) returns (ArticleUpdateResp);
   rpc ArticleDelete(ArticleDeleteReq) returns (ArticleDeleteResp);
+  rpc ArticleCount(ArticleCountReq) returns (ArticleCountResp);
 }

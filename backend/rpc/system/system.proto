@@ -36,6 +36,23 @@ message GetUserPermsResp {
   bool is_super_admin = 2;
 }
 
+// ChangePassword 修改自己的密码。操作的是当前登录的用户（来自 gRPC metadata），
+// 改完之后它的全部登录会失效，需要重新登录。
+message ChangePasswordReq {
+  string old_password = 1;
+  string new_password = 2;
+}
+message ChangePasswordResp {}
+
+// UpdateProfile 修改自己的资料：昵称、邮箱、手机、头像。角色和状态不在这里改。
+message UpdateProfileReq {
+  string nickname = 1;
+  string email = 2;
+  string mobile = 3;
+  string avatar = 4;
+}
+message UpdateProfileResp {}
+
 // ==================== 用户 ====================
 
 message User {
@@ -251,6 +268,16 @@ message MenuDeleteReq {
 }
 message MenuDeleteResp {}
 
+// ==================== 统计 ====================
+
+// Stats 首页展示用的数量统计。
+message StatsReq {}
+message StatsResp {
+  int64 user_count = 1;
+  int64 role_count = 2;
+  int64 menu_count = 3;
+}
+
 // ==================== 服务 ====================
 
 service System {
@@ -258,6 +285,8 @@ service System {
   rpc Login(LoginReq) returns (LoginResp);
   rpc GetProfile(GetProfileReq) returns (GetProfileResp);
   rpc GetUserPerms(GetUserPermsReq) returns (GetUserPermsResp);
+  rpc ChangePassword(ChangePasswordReq) returns (ChangePasswordResp);
+  rpc UpdateProfile(UpdateProfileReq) returns (UpdateProfileResp);
 
   // 用户
   rpc UserList(UserListReq) returns (UserListResp);
@@ -281,4 +310,7 @@ service System {
   rpc MenuCreate(MenuCreateReq) returns (MenuCreateResp);
   rpc MenuUpdate(MenuUpdateReq) returns (MenuUpdateResp);
   rpc MenuDelete(MenuDeleteReq) returns (MenuDeleteResp);
+
+  // 统计
+  rpc Stats(StatsReq) returns (StatsResp);
 }

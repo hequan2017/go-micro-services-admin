@@ -39,6 +39,16 @@ func (s *SystemServer) GetUserPerms(ctx context.Context, in *pb.GetUserPermsReq)
 	return l.GetUserPerms(in)
 }
 
+func (s *SystemServer) ChangePassword(ctx context.Context, in *pb.ChangePasswordReq) (*pb.ChangePasswordResp, error) {
+	l := systemlogic.NewChangePasswordLogic(ctx, s.svcCtx)
+	return l.ChangePassword(in)
+}
+
+func (s *SystemServer) UpdateProfile(ctx context.Context, in *pb.UpdateProfileReq) (*pb.UpdateProfileResp, error) {
+	l := systemlogic.NewUpdateProfileLogic(ctx, s.svcCtx)
+	return l.UpdateProfile(in)
+}
+
 // 用户
 func (s *SystemServer) UserList(ctx context.Context, in *pb.UserListReq) (*pb.UserListResp, error) {
 	l := systemlogic.NewUserListLogic(ctx, s.svcCtx)
@@ -125,4 +135,10 @@ func (s *SystemServer) MenuUpdate(ctx context.Context, in *pb.MenuUpdateReq) (*p
 func (s *SystemServer) MenuDelete(ctx context.Context, in *pb.MenuDeleteReq) (*pb.MenuDeleteResp, error) {
 	l := systemlogic.NewMenuDeleteLogic(ctx, s.svcCtx)
 	return l.MenuDelete(in)
+}
+
+// 统计
+func (s *SystemServer) Stats(ctx context.Context, in *pb.StatsReq) (*pb.StatsResp, error) {
+	l := systemlogic.NewStatsLogic(ctx, s.svcCtx)
+	return l.Stats(in)
 }

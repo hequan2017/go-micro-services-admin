@@ -2,14 +2,17 @@
 //
 // 键约定（API 服务和 system.rpc 都会用到，改动时两边要一起改）：
 //
-//	goms:auth:tokens:<userId>           Set，该用户所有有效的 token
-//	goms:auth:perms:<version>:<userId>  权限缓存，version 自增即全量失效
+//	goms:auth:tokens:<userId>                     Set，该用户所有有效的 token
+//	goms:auth:perms:<version>:<userVersion>:<userId>  权限缓存
+//	goms:auth:perms:version                       全量版本号，自增即全量失效
+//	goms:auth:perms:version:<userId>              单个用户的版本号，改写即让这个用户的缓存失效
 package auth
 
 import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
 	"strconv"
 	"time"
 
@@ -92,12 +95,16 @@ type PermProvider interface {
 const (
 	permVersionKey = "goms:auth:perms:version"
 	permKeyPrefix  = "goms:auth:perms:"
+	// 用户自己的版本号的前缀，后面跟用户 ID
+	permUserVersionPrefix = "goms:auth:perms:version:"
 	// PermCacheTTL 是权限缓存的过期时间
 	PermCacheTTL = 10 * time.Minute
+	// 用户版本号比权限缓存多活的时间，保证版本号过期时读到它的缓存都已经过期
+	permUserVersionExtra = time.Minute
 )
 
-// PermCache 缓存用户的权限数据。用户角色变化时按用户失效，
-// 角色、菜单变化影响面不确定，用版本号自增做全量失效。
+// PermCache 缓存用户的权限数据。用户角色变化时换掉这个用户的版本号，
+// 角色、菜单变化影响面不确定，用全量版本号自增做全量失效。
 type PermCache struct {
 	rds      *redis.Redis
 	provider PermProvider
@@ -109,18 +116,27 @@ func NewPermCache(rds *redis.Redis, provider PermProvider) *PermCache {
 	return &PermCache{rds: rds, provider: provider, ttl: PermCacheTTL}
 }
 
-func permKey(version string, userID uint64) string {
-	return permKeyPrefix + version + ":" + strconv.FormatUint(userID, 10)
+func permUserVersionKey(userID uint64) string {
+	return permUserVersionPrefix + strconv.FormatUint(userID, 10)
+}
+
+func permKey(version, userVersion string, userID uint64) string {
+	return permKeyPrefix + version + ":" + userVersion + ":" + strconv.FormatUint(userID, 10)
 }
 
 // Get 返回用户的权限数据，缓存没有时回源到 provider。
 func (c *PermCache) Get(ctx context.Context, userID uint64) (*PermData, error) {
-	version, err := c.rds.GetCtx(ctx, permVersionKey)
+	// 全量版本号和这个用户自己的版本号一次取回来
+	versions, err := c.rds.MgetCtx(ctx, permVersionKey, permUserVersionKey(userID))
 	if err != nil {
 		return nil, cacheErr(err)
 	}
+	version, userVersion := "", ""
+	if len(versions) == 2 {
+		version, userVersion = versions[0], versions[1]
+	}
 
-	key := permKey(version, userID)
+	key := permKey(version, userVersion, userID)
 	cached, err := c.rds.GetCtx(ctx, key)
 	if err != nil {
 		return nil, cacheErr(err)
@@ -156,15 +172,17 @@ func (c *PermCache) InvalidateAll(ctx context.Context) error {
 	return InvalidateAllPerms(ctx, c.rds)
 }
 
-// InvalidatePerms 清掉某个用户的权限缓存。用户角色在 system.rpc 里变化时由它调用，
+// InvalidatePerms 让某个用户的权限缓存失效。用户角色在 system.rpc 里变化时由它调用，
 // 所以做成包级函数，传入的 Redis 要和 admin-api 用的是同一个实例。
+//
+// 做法是给这个用户换一个版本号，而不是直接删键：删键挡不住"回源到写缓存之间角色正好被改掉"的
+// 那次请求，它会把旧权限写回去，继续被读到缓存过期为止。换了版本号，旧权限只会写到旧版本号的
+// 键下面，没有人会再去读它。
 func InvalidatePerms(ctx context.Context, rds *redis.Redis, userID uint64) error {
-	version, err := rds.GetCtx(ctx, permVersionKey)
-	if err != nil {
-		return cacheErr(err)
-	}
-	_, err = rds.DelCtx(ctx, permKey(version, userID))
-	return cacheErr(err)
+	// 版本号带上进程号和时间：键过期之后重新开始，也不会和之前的版本号重复
+	version := strconv.Itoa(os.Getpid()) + "-" + strconv.FormatInt(time.Now().UnixNano(), 10)
+	return cacheErr(rds.SetexCtx(ctx, permUserVersionKey(userID), version,
+		int((PermCacheTTL + permUserVersionExtra).Seconds())))
 }
 
 // InvalidateAllPerms 让所有权限缓存立即失效，在角色的菜单或菜单的权限码变化后调用。

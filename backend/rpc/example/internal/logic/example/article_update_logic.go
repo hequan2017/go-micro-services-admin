@@ -28,6 +28,9 @@ func (l *ArticleUpdateLogic) ArticleUpdate(in *pb.ArticleUpdateReq) (*pb.Article
 	if err := validateTitle(in.Title); err != nil {
 		return nil, err
 	}
+	if err := validateContent(in.Content); err != nil {
+		return nil, err
+	}
 
 	article, err := l.svcCtx.Articles.FindById(l.ctx, in.Id)
 	if err != nil {
@@ -35,7 +38,7 @@ func (l *ArticleUpdateLogic) ArticleUpdate(in *pb.ArticleUpdateReq) (*pb.Article
 	}
 	article.Title = in.Title
 	article.Content = in.Content
-	article.Status = in.Status
+	article.Status = normalizeStatus(in.Status)
 	if err := l.svcCtx.Articles.Update(l.ctx, article); err != nil {
 		return nil, err
 	}

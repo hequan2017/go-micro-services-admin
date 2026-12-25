@@ -14,6 +14,8 @@ import (
 )
 
 type (
+	ChangePasswordReq     = pb.ChangePasswordReq
+	ChangePasswordResp    = pb.ChangePasswordResp
 	GetProfileReq         = pb.GetProfileReq
 	GetProfileResp        = pb.GetProfileResp
 	GetUserPermsReq       = pb.GetUserPermsReq
@@ -42,6 +44,10 @@ type (
 	RoleSetMenusResp      = pb.RoleSetMenusResp
 	RoleUpdateReq         = pb.RoleUpdateReq
 	RoleUpdateResp        = pb.RoleUpdateResp
+	StatsReq              = pb.StatsReq
+	StatsResp             = pb.StatsResp
+	UpdateProfileReq      = pb.UpdateProfileReq
+	UpdateProfileResp     = pb.UpdateProfileResp
 	User                  = pb.User
 	UserCreateReq         = pb.UserCreateReq
 	UserCreateResp        = pb.UserCreateResp
@@ -63,6 +69,8 @@ type (
 		Login(ctx context.Context, in *LoginReq, opts ...grpc.CallOption) (*LoginResp, error)
 		GetProfile(ctx context.Context, in *GetProfileReq, opts ...grpc.CallOption) (*GetProfileResp, error)
 		GetUserPerms(ctx context.Context, in *GetUserPermsReq, opts ...grpc.CallOption) (*GetUserPermsResp, error)
+		ChangePassword(ctx context.Context, in *ChangePasswordReq, opts ...grpc.CallOption) (*ChangePasswordResp, error)
+		UpdateProfile(ctx context.Context, in *UpdateProfileReq, opts ...grpc.CallOption) (*UpdateProfileResp, error)
 		// 用户
 		UserList(ctx context.Context, in *UserListReq, opts ...grpc.CallOption) (*UserListResp, error)
 		UserDetail(ctx context.Context, in *UserDetailReq, opts ...grpc.CallOption) (*UserDetailResp, error)
@@ -83,6 +91,8 @@ type (
 		MenuCreate(ctx context.Context, in *MenuCreateReq, opts ...grpc.CallOption) (*MenuCreateResp, error)
 		MenuUpdate(ctx context.Context, in *MenuUpdateReq, opts ...grpc.CallOption) (*MenuUpdateResp, error)
 		MenuDelete(ctx context.Context, in *MenuDeleteReq, opts ...grpc.CallOption) (*MenuDeleteResp, error)
+		// 统计
+		Stats(ctx context.Context, in *StatsReq, opts ...grpc.CallOption) (*StatsResp, error)
 	}
 
 	defaultSystem struct {
@@ -110,6 +120,16 @@ func (m *defaultSystem) GetProfile(ctx context.Context, in *GetProfileReq, opts 
 func (m *defaultSystem) GetUserPerms(ctx context.Context, in *GetUserPermsReq, opts ...grpc.CallOption) (*GetUserPermsResp, error) {
 	client := pb.NewSystemClient(m.cli.Conn())
 	return client.GetUserPerms(ctx, in, opts...)
+}
+
+func (m *defaultSystem) ChangePassword(ctx context.Context, in *ChangePasswordReq, opts ...grpc.CallOption) (*ChangePasswordResp, error) {
+	client := pb.NewSystemClient(m.cli.Conn())
+	return client.ChangePassword(ctx, in, opts...)
+}
+
+func (m *defaultSystem) UpdateProfile(ctx context.Context, in *UpdateProfileReq, opts ...grpc.CallOption) (*UpdateProfileResp, error) {
+	client := pb.NewSystemClient(m.cli.Conn())
+	return client.UpdateProfile(ctx, in, opts...)
 }
 
 // 用户
@@ -198,4 +218,10 @@ func (m *defaultSystem) MenuUpdate(ctx context.Context, in *MenuUpdateReq, opts 
 func (m *defaultSystem) MenuDelete(ctx context.Context, in *MenuDeleteReq, opts ...grpc.CallOption) (*MenuDeleteResp, error) {
 	client := pb.NewSystemClient(m.cli.Conn())
 	return client.MenuDelete(ctx, in, opts...)
+}
+
+// 统计
+func (m *defaultSystem) Stats(ctx context.Context, in *StatsReq, opts ...grpc.CallOption) (*StatsResp, error) {
+	client := pb.NewSystemClient(m.cli.Conn())
+	return client.Stats(ctx, in, opts...)
 }

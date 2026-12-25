@@ -35,6 +35,9 @@ export const useUserStore = defineStore('user', () => {
   async function logout() {
     try {
       if (token.value) await authApi.logout()
+    } catch {
+      // 后端没连上时 token 作废不了，只能等它过期。错误提示已经由请求拦截器给出；
+      // 这里不把错误抛出去，调用方才能接着清掉本地状态并回到登录页
     } finally {
       reset()
     }

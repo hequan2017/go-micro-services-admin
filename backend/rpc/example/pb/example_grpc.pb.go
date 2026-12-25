@@ -24,6 +24,7 @@ const (
 	Example_ArticleCreate_FullMethodName = "/example.Example/ArticleCreate"
 	Example_ArticleUpdate_FullMethodName = "/example.Example/ArticleUpdate"
 	Example_ArticleDelete_FullMethodName = "/example.Example/ArticleDelete"
+	Example_ArticleCount_FullMethodName  = "/example.Example/ArticleCount"
 )
 
 // ExampleClient is the client API for Example service.
@@ -35,6 +36,7 @@ type ExampleClient interface {
 	ArticleCreate(ctx context.Context, in *ArticleCreateReq, opts ...grpc.CallOption) (*ArticleCreateResp, error)
 	ArticleUpdate(ctx context.Context, in *ArticleUpdateReq, opts ...grpc.CallOption) (*ArticleUpdateResp, error)
 	ArticleDelete(ctx context.Context, in *ArticleDeleteReq, opts ...grpc.CallOption) (*ArticleDeleteResp, error)
+	ArticleCount(ctx context.Context, in *ArticleCountReq, opts ...grpc.CallOption) (*ArticleCountResp, error)
 }
 
 type exampleClient struct {
@@ -95,6 +97,16 @@ func (c *exampleClient) ArticleDelete(ctx context.Context, in *ArticleDeleteReq,
 	return out, nil
 }
 
+func (c *exampleClient) ArticleCount(ctx context.Context, in *ArticleCountReq, opts ...grpc.CallOption) (*ArticleCountResp, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ArticleCountResp)
+	err := c.cc.Invoke(ctx, Example_ArticleCount_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ExampleServer is the server API for Example service.
 // All implementations must embed UnimplementedExampleServer
 // for forward compatibility.
@@ -104,6 +116,7 @@ type ExampleServer interface {
 	ArticleCreate(context.Context, *ArticleCreateReq) (*ArticleCreateResp, error)
 	ArticleUpdate(context.Context, *ArticleUpdateReq) (*ArticleUpdateResp, error)
 	ArticleDelete(context.Context, *ArticleDeleteReq) (*ArticleDeleteResp, error)
+	ArticleCount(context.Context, *ArticleCountReq) (*ArticleCountResp, error)
 	mustEmbedUnimplementedExampleServer()
 }
 
@@ -128,6 +141,9 @@ func (UnimplementedExampleServer) ArticleUpdate(context.Context, *ArticleUpdateR
 }
 func (UnimplementedExampleServer) ArticleDelete(context.Context, *ArticleDeleteReq) (*ArticleDeleteResp, error) {
 	return nil, status.Error(codes.Unimplemented, "method ArticleDelete not implemented")
+}
+func (UnimplementedExampleServer) ArticleCount(context.Context, *ArticleCountReq) (*ArticleCountResp, error) {
+	return nil, status.Error(codes.Unimplemented, "method ArticleCount not implemented")
 }
 func (UnimplementedExampleServer) mustEmbedUnimplementedExampleServer() {}
 func (UnimplementedExampleServer) testEmbeddedByValue()                 {}
@@ -240,6 +256,24 @@ func _Example_ArticleDelete_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Example_ArticleCount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ArticleCountReq)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ExampleServer).ArticleCount(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Example_ArticleCount_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ExampleServer).ArticleCount(ctx, req.(*ArticleCountReq))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Example_ServiceDesc is the grpc.ServiceDesc for Example service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -266,6 +300,10 @@ var Example_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ArticleDelete",
 			Handler:    _Example_ArticleDelete_Handler,
+		},
+		{
+			MethodName: "ArticleCount",
+			Handler:    _Example_ArticleCount_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

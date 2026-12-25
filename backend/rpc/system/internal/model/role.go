@@ -15,8 +15,9 @@ type Role struct {
 	ID   uint64 `gorm:"primaryKey" json:"id"`
 	Name string `gorm:"type:varchar(64);not null" json:"name"`
 	// 角色编码，唯一；admin 是内置的超级管理员
-	Code   string `gorm:"type:varchar(64);uniqueIndex;not null" json:"code"`
-	Status uint32 `gorm:"type:tinyint unsigned;not null;default:1" json:"status"`
+	Code string `gorm:"type:varchar(64);uniqueIndex;not null" json:"code"`
+	// 1 启用，0 禁用。不加 default:1 的原因见 User.Status
+	Status uint32 `gorm:"type:tinyint unsigned;not null" json:"status"`
 	Sort   int64  `gorm:"type:bigint;not null;default:0" json:"sort"`
 	Remark string `gorm:"type:varchar(255);not null;default:''" json:"remark"`
 	// 多对多，中间表 role_menus(role_id, menu_id)。需要时用 Preload("Menus") 加载

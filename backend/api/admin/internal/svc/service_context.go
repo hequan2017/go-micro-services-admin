@@ -2,6 +2,7 @@ package svc
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 
@@ -36,9 +37,16 @@ type ServiceContext struct {
 
 // NewServiceContext 初始化依赖。
 func NewServiceContext(c config.Config) *ServiceContext {
-	// 走 Nacos 时由它生成连接地址，否则用 yaml 里的 Endpoints 直连
+	// 走 Nacos 时由它生成连接地址，否则用 yaml 里的 Endpoints 直连。
+	// go-zero 优先用 Endpoints，这里顺手清掉，免得 yaml 里残留的直连地址把 Nacos 绕过去。
 	if c.Nacos.Enabled {
+		if len(c.Nacos.Hosts) == 0 {
+			// 不在这里拦住的话，要到第一次调用 RPC 时才会报错
+			logx.Must(errors.New("Nacos.Enabled is true but Nacos.Hosts is empty"))
+		}
+		c.SystemRpc.Endpoints = nil
 		c.SystemRpc.Target = c.Nacos.Target("system.rpc")
+		c.ExampleRpc.Endpoints = nil
 		c.ExampleRpc.Target = c.Nacos.Target("example.rpc")
 	}
 

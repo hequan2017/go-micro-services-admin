@@ -1,12 +1,19 @@
 import { http } from './request'
-import type { PageResp, Role, RoleCreateReq, RoleDetail, RoleListReq, RoleUpdateReq } from '@/types'
+import type {
+  PageResp,
+  Role,
+  RoleCreateReq,
+  RoleDetailResp,
+  RoleListReq,
+  RoleUpdateReq,
+} from '@/types'
 
 export function listRoles(params: RoleListReq) {
   return http.get<PageResp<Role>>('/roles', { params })
 }
 
 export function getRole(id: number) {
-  return http.get<RoleDetail>(`/roles/${id}`)
+  return http.get<RoleDetailResp>(`/roles/${id}`)
 }
 
 export function createRole(data: RoleCreateReq) {

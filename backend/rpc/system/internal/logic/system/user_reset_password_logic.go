@@ -29,7 +29,12 @@ func (l *UserResetPasswordLogic) UserResetPassword(in *pb.UserResetPasswordReq) 
 	if err := validatePassword(in.Password); err != nil {
 		return nil, err
 	}
-	if _, err := l.svcCtx.Users.FindById(l.ctx, in.Id); err != nil {
+	user, err := l.svcCtx.Users.FindById(l.ctx, in.Id)
+	if err != nil {
+		return nil, err
+	}
+	// 重置超级管理员的密码等于接管这个账号，只能由超级管理员来做
+	if err := requireSuperAdmin(l.ctx, l.svcCtx, isSuperAdmin(user)); err != nil {
 		return nil, err
 	}
 

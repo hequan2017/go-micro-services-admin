@@ -36,6 +36,10 @@ func (l *UserDeleteLogic) UserDelete(in *pb.UserDeleteReq) (*pb.UserDeleteResp, 
 	if err != nil {
 		return nil, err
 	}
+	// 删除超级管理员只能由超级管理员来做
+	if err := requireSuperAdmin(l.ctx, l.svcCtx, isSuperAdmin(user)); err != nil {
+		return nil, err
+	}
 	if err := protectLastSuperAdmin(l.ctx, l.svcCtx, user, true); err != nil {
 		return nil, err
 	}

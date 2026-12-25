@@ -116,8 +116,83 @@ func TestPermCache(t *testing.T) {
 }
 
 func TestPermKeyContainsVersion(t *testing.T) {
-	if got, want := permKey("7", 42), permKeyPrefix+"7:"+strconv.FormatUint(42, 10); got != want {
+	got := permKey("7", "42-17", 42)
+	if want := permKeyPrefix + "7:42-17:" + strconv.FormatUint(42, 10); got != want {
 		t.Errorf("permKey = %q, want %q", got, want)
+	}
+}
+
+// hookPermProvider 在回源时先执行 hook，用来模拟"回源的过程中权限被改掉"。
+type hookPermProvider struct {
+	data  *PermData
+	calls int
+	hook  func()
+}
+
+func (p *hookPermProvider) GetUserPerms(_ context.Context, _ uint64) (*PermData, error) {
+	p.calls++
+	if p.hook != nil {
+		p.hook()
+	}
+	return p.data, nil
+}
+
+func TestPermCacheInvalidateDuringFetch(t *testing.T) {
+	rds := newTestRedis(t)
+	ctx := context.Background()
+	const userID = 10003
+
+	// 回源拿到的是旧权限，但写缓存之前角色被改了、缓存也失效过了
+	fresh := &PermData{Perms: []string{"system:user:list"}}
+	provider := &hookPermProvider{data: &PermData{Perms: []string{"system:user:delete"}}}
+	provider.hook = func() {
+		provider.data = fresh
+		provider.hook = nil
+		if err := InvalidatePerms(ctx, rds, userID); err != nil {
+			t.Errorf("InvalidatePerms 返回错误: %v", err)
+		}
+	}
+	cache := NewPermCache(rds, provider)
+
+	if _, err := cache.Get(ctx, userID); err != nil {
+		t.Fatalf("Get 返回错误: %v", err)
+	}
+	data, err := cache.Get(ctx, userID)
+	if err != nil {
+		t.Fatalf("Get 返回错误: %v", err)
+	}
+	// 旧权限写在了旧版本号下面，第二次必须重新回源拿到新权限
+	if provider.calls != 2 {
+		t.Errorf("失效期间回源的那次不应该被缓存，回源次数 = %d，想要 2", provider.calls)
+	}
+	if len(data.Perms) != 1 || data.Perms[0] != "system:user:list" {
+		t.Errorf("失效之后读到的还是旧权限：%v", data.Perms)
+	}
+}
+
+// 一个用户的失效不影响别的用户
+func TestPermCacheInvalidateOnlyOneUser(t *testing.T) {
+	rds := newTestRedis(t)
+	provider := &fakePermProvider{data: &PermData{Perms: []string{"system:user:list"}}}
+	cache := NewPermCache(rds, provider)
+	ctx := context.Background()
+
+	for _, id := range []uint64{10004, 10005} {
+		if _, err := cache.Get(ctx, id); err != nil {
+			t.Fatalf("Get 返回错误: %v", err)
+		}
+	}
+	if err := InvalidatePerms(ctx, rds, 10004); err != nil {
+		t.Fatalf("InvalidatePerms 返回错误: %v", err)
+	}
+	if _, err := cache.Get(ctx, 10004); err != nil {
+		t.Fatalf("Get 返回错误: %v", err)
+	}
+	if _, err := cache.Get(ctx, 10005); err != nil {
+		t.Fatalf("Get 返回错误: %v", err)
+	}
+	if provider.calls != 3 {
+		t.Errorf("回源次数 = %d，想要 3（只有被失效的那个用户重新回源）", provider.calls)
 	}
 }
 

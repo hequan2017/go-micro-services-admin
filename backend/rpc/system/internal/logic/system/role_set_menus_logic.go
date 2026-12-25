@@ -30,6 +30,10 @@ func (l *RoleSetMenusLogic) RoleSetMenus(in *pb.RoleSetMenusReq) (*pb.RoleSetMen
 	if err != nil {
 		return nil, err
 	}
+	// 改内置的超级管理员角色的菜单，等于改动所有超级管理员能看到的东西
+	if err := requireSuperAdmin(l.ctx, l.svcCtx, role.Code == auth.SuperAdminRole); err != nil {
+		return nil, err
+	}
 	menus, err := loadMenus(l.ctx, l.svcCtx, in.MenuIds)
 	if err != nil {
 		return nil, err

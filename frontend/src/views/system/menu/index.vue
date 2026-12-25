@@ -271,9 +271,11 @@ async function handleSubmit() {
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="600px" destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
         <el-form-item label="上级菜单" prop="parentId">
+          <!-- 菜单数据里显示名称的字段是 name，要显式告诉 tree-select，否则下拉里显示的是菜单 ID -->
           <el-tree-select
             v-model="form.parentId"
             :data="parentOptions"
+            :props="{ label: 'name' }"
             node-key="id"
             check-strictly
             default-expand-all

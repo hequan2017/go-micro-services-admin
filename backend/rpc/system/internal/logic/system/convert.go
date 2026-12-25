@@ -72,11 +72,16 @@ func toPBMenu(menu *model.Menu) *pb.Menu {
 	}
 }
 
+// hasRole 判断角色列表里有没有指定编码的角色。
+func hasRole(roles []model.Role, code string) bool {
+	return slices.ContainsFunc(roles, func(role model.Role) bool {
+		return role.Code == code
+	})
+}
+
 // isSuperAdmin 判断用户是否拥有超级管理员角色。
 func isSuperAdmin(user *model.User) bool {
-	return slices.ContainsFunc(user.Roles, func(role model.Role) bool {
-		return role.Code == auth.SuperAdminRole
-	})
+	return hasRole(user.Roles, auth.SuperAdminRole)
 }
 
 // loadPerms 返回用户的全部权限码和是否超级管理员。
@@ -91,8 +96,11 @@ func loadPerms(ctx context.Context, svcCtx *svc.ServiceContext, user *model.User
 	return perms, isSuperAdmin(user), nil
 }
 
-// loadRoles 把角色 ID 去重后查出来，任何一个不存在都返回参数错误。
+// loadRoles 把角色 ID 去重并校验后查出来：至少要有一个角色，任何一个不存在都返回参数错误。
 func loadRoles(ctx context.Context, svcCtx *svc.ServiceContext, ids []uint64) ([]model.Role, error) {
+	if len(ids) == 0 {
+		return nil, errorx.New(errorx.CodeInvalidParam, "请给用户选择至少一个角色")
+	}
 	ids = slices.Compact(slices.Sorted(slices.Values(ids)))
 	found, err := svcCtx.Roles.FindByIds(ctx, ids)
 	if err != nil {

@@ -15,7 +15,7 @@ import {
 import { PERM } from '@/constants/perm'
 import { useList } from '@/composables/useList'
 import { useUserStore } from '@/stores/user'
-import { MAX_PAGE_SIZE, STATUS } from '@/types'
+import { MAX_PAGE_SIZE, STATUS, SUPER_ADMIN_ROLE } from '@/types'
 import type { Role, User, UserCreateReq, UserListReq, UserUpdateReq } from '@/types'
 import { formatDateTime } from '@/utils/format'
 import { confirmAction, confirmDelete, runAction } from '@/utils/feedback'
@@ -77,8 +77,8 @@ async function handleResetPassword(row: User) {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
         inputType: 'password',
-        inputPattern: /^.{6,32}$/,
-        inputErrorMessage: '密码长度必须在 6 到 32 位之间',
+        inputPattern: PASSWORD_PATTERN,
+        inputErrorMessage: PASSWORD_MESSAGE,
       },
     )
     password = result.value
@@ -92,6 +92,13 @@ async function handleDelete(row: User) {
   if (!(await confirmDelete(`确定要删除用户「${row.username}」吗？删除后不可恢复。`))) return
   if (await runAction(() => deleteUser(row.id), '删除成功')) load()
 }
+
+// 密码规则和后端 rpc/system/internal/logic/system/validate.go 保持一致：
+// 6 到 32 个可见 ASCII 字符，不能有空格。后端按字节算长度，限成 ASCII 之后两边才算得一样
+const PASSWORD_PATTERN = /^[\x21-\x7E]{6,32}$/
+const PASSWORD_MESSAGE = '密码必须是 6 到 32 位的字母、数字或符号，不能包含空格'
+// 手机号规则同样和后端一致
+const MOBILE_PATTERN = /^\+?[0-9][0-9-]{4,31}$/
 
 // ---- 新增 / 修改 ----
 
@@ -141,8 +148,8 @@ const rules: FormRules<UserForm> = {
   password: [
     {
       validator: (_rule, value: string, callback) => {
-        if (isEdit.value || value.length >= 6) return callback()
-        callback(new Error('请输入至少 6 位的密码'))
+        if (isEdit.value || PASSWORD_PATTERN.test(value)) return callback()
+        callback(new Error(PASSWORD_MESSAGE))
       },
       trigger: 'blur',
     },
@@ -150,12 +157,21 @@ const rules: FormRules<UserForm> = {
   nickname: [{ required: true, message: '请输入昵称', trigger: 'blur' }],
   roleIds: [{ type: 'array', required: true, min: 1, message: '请选择角色', trigger: 'change' }],
   email: [{ type: 'email', message: '邮箱格式不正确', trigger: 'blur' }],
+  mobile: [
+    { pattern: MOBILE_PATTERN, message: '手机号只能包含数字，可以以 + 开头', trigger: 'blur' },
+  ],
 }
 
 function openCreate() {
   isEdit.value = false
   Object.assign(form, emptyForm())
   dialogVisible.value = true
+}
+
+/** 已禁用的角色不能选；超级管理员角色只有超级管理员自己才能分配（后端也是这么限制的） */
+function isRoleDisabled(role: Role) {
+  if (role.status === STATUS.disabled) return true
+  return role.code === SUPER_ADMIN_ROLE && !userStore.profile?.isSuperAdmin
 }
 
 function openEdit(row: User) {
@@ -177,12 +193,11 @@ async function handleSubmit() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
 
-  // 修改时不传用户名和密码；新增时不传 id
+  // 修改时不传用户名、密码和状态；启停走列表上的开关，那个接口有自己的权限。新增时不传 id
   const payload = {
     nickname: form.nickname,
     email: form.email,
     mobile: form.mobile,
-    status: form.status,
     remark: form.remark,
     roleIds: form.roleIds,
   }
@@ -192,6 +207,7 @@ async function handleSubmit() {
         createUser({
           username: form.username,
           password: form.password,
+          status: form.status,
           ...payload,
         } satisfies UserCreateReq)
 
@@ -321,7 +337,7 @@ async function handleSubmit() {
               :key="role.id"
               :label="role.name"
               :value="role.id"
-              :disabled="role.status === STATUS.disabled"
+              :disabled="isRoleDisabled(role)"
             />
           </el-select>
         </el-form-item>
@@ -331,7 +347,8 @@ async function handleSubmit() {
         <el-form-item label="手机号" prop="mobile">
           <el-input v-model="form.mobile" maxlength="20" />
         </el-form-item>
-        <el-form-item label="状态" prop="status">
+        <!-- 状态只在新增时能选。修改接口不改状态，启停走列表上的开关，那个接口有单独的权限 -->
+        <el-form-item v-if="!isEdit" label="状态" prop="status">
           <el-radio-group v-model="form.status">
             <el-radio :value="STATUS.enabled">启用</el-radio>
             <el-radio :value="STATUS.disabled">禁用</el-radio>
