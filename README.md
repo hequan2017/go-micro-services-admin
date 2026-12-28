@@ -18,7 +18,7 @@ flowchart TB
     end
 
     subgraph rpc[RPC 层]
-        SYS[system.rpc :9101<br/>登录 · 用户 · 角色 · 菜单]
+        SYS[system.rpc :9101<br/>登录 · 用户 · 角色 · 菜单 · 操作日志 · 字典]
         EX[example.rpc :9102<br/>示例业务：文章]
     end
 
@@ -226,7 +226,9 @@ GOMS_TEST_DSN='root:pass@tcp(127.0.0.1:3306)/goms_test_system'  go test ./rpc/sy
 GOMS_TEST_DSN='root:pass@tcp(127.0.0.1:3306)/goms_test_example' go test ./rpc/example/internal/model/...
 ```
 
-推送到 GitHub 之后，Actions 会带着一个临时的 MySQL 把后端检查、全部测试和前端构建再跑一遍，见[版本与发布](#版本与发布)。
+提交之前想按 CI 的口径先查一遍的话，在 `go build` 之前再跑两条：`gofmt -l .` 没有任何输出、`go mod tidy -diff` 没有差异才算通过。
+
+推送到 GitHub 之后，Actions 会带着一个临时的 MySQL 把 gofmt、`go mod tidy`、上面这些检查和前端构建再跑一遍，见[版本与发布](#版本与发布)。
 
 ## 权限模型
 
@@ -286,7 +288,7 @@ if err := l.svcCtx.Checker.Assert(l.ctx, perm.UserCreate); err != nil {
 几个设计上的取舍，改动之前先了解一下：
 
 - **异步写入，不拖慢请求**。admin-api 用一个全局中间件收集（`common/oplog`），在内存里攒成一批，交给 system.rpc 落库。队列满了或者落库失败只丢弃并打错误日志，不会重试，也不会影响业务请求。所以日志最多晚一两秒才出现。
-- **密码不会进日志**。请求参数里名字带 `password`、`secret`、`token` 等字样的字段一律换成 `***`；超过 64KB 的请求体不记参数。
+- **密码不会进日志**。请求参数里名字带 `password`、`secret`、`token` 等字样的字段一律换成 `***`；超过 64KB 的请求体不记参数，记下来的参数最多保留 4000 字节，超出的部分截断。
 - **有几种请求故意不记**：查询（`GET`）；没通过登录校验的请求；连用户名都没带的登录请求；账号锁定之后的尝试（返回 429）。后面三种谁都能不登录就发出来，记下来等于开了一个不登录也能往日志表里写数据的口子。
 - **日志表需要清理**。`system.yaml` 里的 `OperationLogRetentionDays` 是保留天数（模板里是 90），启动后清理一次、之后每天清理一次，分批删除不锁表。不写或写 `0` 表示不自动清理，只能手动在页面上清。
 - **"清理日志"这个操作本身也会被记下来**，而且是在清理之后才写入的，所以查得到是谁在什么时候清过日志。这个操作需要 `system:log:clear` 权限。
@@ -343,7 +345,7 @@ const statusLabel = (status: number) => statusItems.value.find((item) => item.va
 
 几个约定：
 
-- **取数据只要登录**。`GET /api/v1/dict/data?codes=a,b` 返回启用着的字典和字典项，所有登录用户都能调，因为任何页面渲染时都要用。管理类的接口需要 `system:dict:list / create / update / delete`，字典类型和字典项共用这四个权限码。
+- **取数据只要登录**。`GET /api/v1/dict/data?codes=a,b` 返回启用着的字典和字典项（一次最多 50 个编码），所有登录用户都能调，因为任何页面渲染时都要用。管理类的接口需要 `system:dict:list / create / update / delete`，字典类型和字典项共用这四个权限码。
 - **字典缺失时有兜底**。字典被停用、被删掉或者还没建时，`useDict` 得到空数组，页面用 `fallback` 里写死的文案（`StatusTag` 组件内置了"启用 / 禁用"）。所以删掉一个字典不会让页面空掉，只是不再跟着字典变。
 - **前端有缓存**。字典取到之后整个登录期间放在内存里（`stores/dict.ts`），不再重复请求；在字典管理里改了会自动丢掉对应的缓存，别的页面下次进入时取到新的，已经打开的页面要刷新之后才会变。
 - **已有部署升级**：内置字典在下次启动时自动写入（字典表是空的就写），"字典管理"菜单和三个按钮权限要在菜单管理里手动加，组件路径填 `system/dict/index`，权限码填 `system:dict:list`。
@@ -356,6 +358,56 @@ const statusLabel = (status: number) => statusItems.value.find((item) => item.va
 - **修改自己的密码**（`PUT /api/v1/auth/password`）：需要提供旧密码。改完之后这个用户的全部登录都会作废，包括当前这一个，所以要重新登录。
 
 首页的四个数字（用户、角色、文章、在线用户）来自 `GET /api/v1/dashboard/summary`：admin-api 并行向 system.rpc、example.rpc 和 Redis 取数后汇总。"在线用户"指会话还没过期的用户，没点退出就关掉页面的人，要等到 token 过期后才不再计入。
+
+## 接口一览
+
+业务接口都带 `/api/v1` 前缀，统一返回 `{ code, msg, data }`，定义在 `backend/api/admin/admin.api`。"权限码"一栏是调用它需要的权限码，超级管理员不受限制；写"登录即可"的接口所有登录用户都能调。
+
+| 模块 | 接口 | 说明 | 权限码 |
+| --- | --- | --- | --- |
+| 认证 | `POST /auth/login` | 登录，返回 `token` 和有效期 `expiresIn`（秒） | 不需要登录 |
+| | `POST /auth/logout` | 登出，当前 token 立即失效 | 登录即可 |
+| | `GET /auth/profile` | 当前用户信息：资料、可见的菜单树、权限码 | 登录即可 |
+| | `PUT /auth/profile` | 修改自己的资料 | 登录即可 |
+| | `PUT /auth/password` | 修改自己的密码，要带旧密码 | 登录即可 |
+| 首页 | `GET /dashboard/summary` | 首页的四个统计数字 | 登录即可 |
+| 用户 | `GET /users` | 用户列表，可按 `keyword`、`status` 筛选 | `system:user:list` |
+| | `GET /users/:id` | 用户详情 | `system:user:list` |
+| | `POST /users` | 新增用户 | `system:user:create` |
+| | `PUT /users/:id` | 修改资料和角色；用户名、密码、状态不在这里改 | `system:user:update` |
+| | `DELETE /users/:id` | 删除用户 | `system:user:delete` |
+| | `PUT /users/:id/status` | 启用 / 禁用 | `system:user:status` |
+| | `PUT /users/:id/password` | 重置密码 | `system:user:password` |
+| 角色 | `GET /roles` | 角色列表，可按 `keyword` 筛选 | `system:role:list`（或者 `system:user:create`、`system:user:update`） |
+| | `GET /roles/:id` | 角色详情，带上它绑定的菜单 ID | `system:role:list` |
+| | `POST /roles` | 新增角色，可以同时指定菜单 | `system:role:create` |
+| | `PUT /roles/:id` | 修改角色 | `system:role:update` |
+| | `DELETE /roles/:id` | 删除角色 | `system:role:delete` |
+| | `PUT /roles/:id/menus` | 给角色分配菜单 | `system:role:update` |
+| 菜单 | `GET /menus` | 菜单树（管理用，包含全部菜单） | `system:menu:list`（或者 `system:role:create`、`system:role:update`） |
+| | `POST /menus` | 新增菜单 | `system:menu:create` |
+| | `PUT /menus/:id` | 修改菜单 | `system:menu:update` |
+| | `DELETE /menus/:id` | 删除菜单 | `system:menu:delete` |
+| 操作日志 | `GET /logs` | 日志列表，可按 `keyword`、`module`、`result`、`startTime`、`endTime` 筛选 | `system:log:list` |
+| | `DELETE /logs` | 清理 `before` 这个时间之前的日志 | `system:log:clear` |
+| 字典 | `GET /dict/data` | 按编码取字典数据，`codes` 逗号分隔，一次最多 50 个；只返回启用着的 | 登录即可 |
+| | `GET /dict/types` | 字典类型列表，可按 `keyword`、`status` 筛选 | `system:dict:list` |
+| | `POST /dict/types` | 新增字典类型 | `system:dict:create` |
+| | `PUT /dict/types/:id` | 修改字典类型，编码不能改 | `system:dict:update` |
+| | `DELETE /dict/types/:id` | 删除字典类型，下面还有字典项时不能删 | `system:dict:delete` |
+| | `GET /dict/items` | 某个字典下的全部字典项，按排序值升序；要带 `typeCode` | `system:dict:list` |
+| | `POST /dict/items` | 新增字典项 | `system:dict:create` |
+| | `PUT /dict/items/:id` | 修改字典项 | `system:dict:update` |
+| | `DELETE /dict/items/:id` | 删除字典项 | `system:dict:delete` |
+| 文章（示例） | `GET /articles` | 文章列表，可按 `keyword` 筛选 | `example:article:list` |
+| | `GET /articles/:id` | 文章详情 | `example:article:list` |
+| | `POST /articles` | 新增文章 | `example:article:create` |
+| | `PUT /articles/:id` | 修改文章 | `example:article:update` |
+| | `DELETE /articles/:id` | 删除文章 | `example:article:delete` |
+
+- **两个列表接口对"能新增、修改"的人也放开**：新增、修改用户的表单里有角色下拉，所以角色列表还接受 `system:user:create` 或 `system:user:update`；给角色分配权限时要选菜单，所以菜单树还接受 `system:role:create` 或 `system:role:update`。有其中任意一个权限码就能调。
+- **分页参数**：`page` 从 1 开始，`pageSize` 默认 10、最大 100。字典项列表不分页。
+- 健康检查 `GET /healthz`、`GET /readyz` 不带 `/api/v1` 前缀，也不需要登录，见[健康检查](#5-健康检查)。
 
 ## 新增一个微服务
 
@@ -407,6 +459,7 @@ const statusLabel = (status: number) => statusItems.value.find((item) => item.va
 
 - **`Auth.AccessSecret` / `Auth.AccessExpire`**：JWT 的签名密钥和有效期（秒），默认 24 小时。
 - **`OperationLogRetentionDays`**（`system.yaml`）：操作日志保留多少天，不写或写 `0` 表示不自动清理。
+- **数据库连接池和慢 SQL**（`system.yaml`、`example.yaml` 顶层的 `MaxOpenConns`、`MaxIdleConns`、`ConnMaxLifetime`、`SlowThreshold`）：都有默认值（`100`、`10`、`1h`、`1s`），不写就用默认值；`SlowThreshold` 写 `0` 表示不记录慢 SQL。
 - **新增配置项要标成可选**：go-zero 要求配置文件里出现每一个字段，不加 `json:",optional"`（或 `json:",default=..."`）的话，已有的部署用原来的配置文件就启动不了。
 - **`Nacos.Enabled`**：设为 `false` 时 RPC 服务不注册，admin-api 只能用 yaml 里的 `Endpoints` 直连，适合没有 Nacos 的环境。
 - **`Nacos.Ip`**：注册到 Nacos 的 IP。机器上有多个网卡（VPN、虚拟网卡）时自动取到的可能不对，这时显式写上局域网 IP。
@@ -441,7 +494,23 @@ RPC 服务之间靠内网互信，本身不做登录校验，调用者的身份�
 ## 约定
 
 - **统一响应**：所有接口都返回 `{ code, msg, data }`，`code` 为 0 表示成功。
-- **错误码是 5 位数字**：前 3 位是 HTTP 状态码，后 2 位是序号。例如 `40001`（用户名或密码错误）、`40300`（没有操作权限）、`50400`（依赖的服务响应超时）。新增错误码在 `backend/common/errorx/errorx.go` 里定义。
+- **错误码是 5 位数字**：前 3 位是 HTTP 状态码，后 2 位是序号。例如 `40001`（用户名或密码错误）、`40300`（没有操作权限）、`50400`（依赖的服务响应超时）。全部错误码定义在 `backend/common/errorx/errorx.go`，接口出错时 HTTP 状态码和它对得上：
+
+  | 错误码 | 含义 |
+  | --- | --- |
+  | `40000` | 参数校验失败 |
+  | `40001` | 用户名或密码错误 |
+  | `40002` | 账号已被禁用 |
+  | `40003` | 记录已存在：用户名、角色编码、字典编码、同一字典下的键值、路由地址、权限码都不能重复 |
+  | `40004` | 存在关联数据，不允许操作：菜单下还有子菜单、角色还有用户在用、字典下还有字典项；系统要保留至少一个启用的超级管理员，也是它 |
+  | `42900` | 请求过于频繁：登录失败次数过多被锁定，或者并发的写操作撞上了锁，重试一般就能成功 |
+  | `40100` | 未登录或登录已失效 |
+  | `40300` | 没有操作权限 |
+  | `40400` | 记录不存在 |
+  | `49900` | 请求在完成前被调用方取消（浏览器关闭、刷新页面） |
+  | `50000` | 服务器内部错误 |
+  | `50300` | 依赖的服务不可用：Redis 没连上，或者 RPC 服务没有可用实例 |
+  | `50400` | 依赖的服务响应超时 |
 - **日志里不出现敏感信息**：密码、token、`Authorization` 头、带账号密码的地址在写日志前都会被替换成 `***`。
 
 ## 版本与发布
