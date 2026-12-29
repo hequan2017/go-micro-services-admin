@@ -118,7 +118,11 @@ async function loadItems() {
   itemsLoading.value = true
   try {
     const data = await listDictItems(code)
-    if (seq === itemSeq) items.value = data.list
+    if (seq === itemSeq) {
+      items.value = data.list
+      // 左边的字典项数量直接跟着改，不用为了它再取一遍字典列表
+      if (current.value) current.value.itemCount = data.list.length
+    }
   } catch {
     // 错误提示已经给出
   } finally {
@@ -132,8 +136,6 @@ async function handleDeleteItem(row: DictItem) {
 
   dictStore.refresh([row.typeCode])
   await loadItems()
-  // 左边的字典项数量要跟着变
-  load()
 }
 
 // ---- 字典的表单 ----
@@ -286,7 +288,6 @@ async function handleItemSubmit() {
   itemDialogVisible.value = false
   dictStore.refresh([typeCode])
   await loadItems()
-  load()
 }
 </script>
 
@@ -318,7 +319,7 @@ async function handleItemSubmit() {
               style="width: 100px"
             >
               <el-option label="启用" :value="STATUS.enabled" />
-              <el-option label="停用" :value="STATUS.disabled" />
+              <el-option label="禁用" :value="STATUS.disabled" />
             </el-select>
           </el-form-item>
           <el-form-item>
@@ -468,7 +469,7 @@ async function handleItemSubmit() {
         <el-form-item label="状态" prop="status">
           <el-radio-group v-model="typeForm.status">
             <el-radio :value="STATUS.enabled">启用</el-radio>
-            <el-radio :value="STATUS.disabled">停用</el-radio>
+            <el-radio :value="STATUS.disabled">禁用</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="备注" prop="remark">
@@ -527,7 +528,7 @@ async function handleItemSubmit() {
         <el-form-item label="状态" prop="status">
           <el-radio-group v-model="itemForm.status">
             <el-radio :value="STATUS.enabled">启用</el-radio>
-            <el-radio :value="STATUS.disabled">停用</el-radio>
+            <el-radio :value="STATUS.disabled">禁用</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="备注" prop="remark">

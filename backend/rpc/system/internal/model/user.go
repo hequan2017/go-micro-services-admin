@@ -58,7 +58,7 @@ type User struct {
 	// 不要给这一列加 default:1：GORM 新增记录时会把带默认值的零值换成默认值，"新增一个禁用用户"就会存成启用
 	Status uint32 `gorm:"type:tinyint unsigned;not null" json:"status"`
 	Remark string `gorm:"type:varchar(255);not null;default:''" json:"remark"`
-	// 多对多，中间表 user_roles(user_id, role_id)。用 Preload("Roles") 加载
+	// 多对多，中间表 user_roles(user_id, role_id)。查询用户时由 attachRoles 用一条联表查询带上，不要用 Preload
 	Roles []Role `gorm:"many2many:user_roles;constraint:OnUpdate:CASCADE,OnDelete:CASCADE;" json:"roles,omitempty"`
 
 	CreatedAt time.Time `json:"createdAt"`
@@ -104,12 +104,13 @@ func (m *UserModel) List(ctx context.Context, q UserQuery) (users []*User, total
 	if err = db.Count(&total).Error; err != nil {
 		return nil, 0, errorx.Wrap(err)
 	}
-	// 角色按 sort、id 排序，保证每次返回的顺序稳定
-	err = db.Preload("Roles", func(db *gorm.DB) *gorm.DB {
-		return db.Order("sort ASC, id ASC")
-	}).Order("id DESC").Offset(q.Offset).Limit(q.Limit).Find(&users).Error
+	err = db.Order("id DESC").Offset(q.Offset).Limit(q.Limit).Find(&users).Error
 	if err != nil {
 		return nil, 0, errorx.Wrap(err)
+	}
+	// 角色按 sort、id 排序，保证每次返回的顺序稳定
+	if err = m.attachRoles(ctx, users); err != nil {
+		return nil, 0, err
 	}
 	return users, total, nil
 }
@@ -117,16 +118,56 @@ func (m *UserModel) List(ctx context.Context, q UserQuery) (users []*User, total
 // FindById 按 ID 查询（带角色），不存在时返回 errorx.ErrNotFound。
 func (m *UserModel) FindById(ctx context.Context, id uint64) (*User, error) {
 	var user User
-	err := m.db.WithContext(ctx).Preload("Roles", func(db *gorm.DB) *gorm.DB {
-		return db.Order("sort ASC, id ASC")
-	}).First(&user, id).Error
+	err := m.db.WithContext(ctx).First(&user, id).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, errorx.ErrNotFound
 	}
 	if err != nil {
 		return nil, errorx.Wrap(err)
 	}
+	if err = m.attachRoles(ctx, []*User{&user}); err != nil {
+		return nil, err
+	}
 	return &user, nil
+}
+
+// userRoleRow 是角色联表查询的一行：一个角色，加上它属于哪个用户。
+type userRoleRow struct {
+	UserID uint64 `gorm:"column:user_id"`
+	Role   Role   `gorm:"embedded"`
+}
+
+// attachRoles 给一批用户填上各自的角色，按 sort、id 升序。
+//
+// GORM 的 Preload("Roles") 要查两次（中间表一次、角色一次），这里用一条联表查询查完。
+// 数据库和应用不在同一个网络时，每一条 SQL 都是一次往返，少一条就能明显快一截。
+func (m *UserModel) attachRoles(ctx context.Context, users []*User) error {
+	byID := make(map[uint64]*User, len(users))
+	ids := make([]uint64, 0, len(users))
+	for _, user := range users {
+		user.Roles = []Role{}
+		byID[user.ID] = user
+		ids = append(ids, user.ID)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+
+	var rows []userRoleRow
+	err := m.db.WithContext(ctx).
+		Table("user_roles AS ur").
+		Select("ur.user_id, r.*").
+		Joins("JOIN roles AS r ON r.id = ur.role_id").
+		Where("ur.user_id IN ?", ids).
+		Order("r.sort ASC, r.id ASC").
+		Find(&rows).Error
+	if err != nil {
+		return errorx.Wrap(err)
+	}
+	for _, row := range rows {
+		byID[row.UserID].Roles = append(byID[row.UserID].Roles, row.Role)
+	}
+	return nil
 }
 
 // FindByUsername 按用户名查询，不存在时返回 errorx.ErrNotFound。
