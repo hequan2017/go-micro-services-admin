@@ -187,6 +187,23 @@ func TestMiddlewareSkipsAnonymousAndLockedLogins(t *testing.T) {
 	}
 }
 
+// 429 还有一个来源：已登录用户的写操作和别的请求撞上了锁。这是一次没有做成的操作，要照常记下来
+func TestMiddlewareRecordsLockContention(t *testing.T) {
+	handler := func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusTooManyRequests)
+		_, _ = w.Write([]byte(`{"code":42900,"msg":"操作和其它请求冲突了，请重试"}`))
+	}
+	body := []byte(`{"nickname":"x"}`)
+	entries := serve(t, asUser(1, "admin", handler), http.MethodPut, "/api/v1/users/2", body, Config{})
+
+	if len(entries) != 1 {
+		t.Fatalf("撞锁的写请求记了 %d 条日志，想要 1 条", len(entries))
+	}
+	if entry := entries[0]; entry.UserID != 1 || entry.HTTPStatus != http.StatusTooManyRequests || entry.Code != 42900 {
+		t.Errorf("撞锁的日志内容不对：%+v", entry)
+	}
+}
+
 func TestMiddlewareSkipsRequestsOutsideRules(t *testing.T) {
 	called := 0
 	handler := func(w http.ResponseWriter, _ *http.Request) {

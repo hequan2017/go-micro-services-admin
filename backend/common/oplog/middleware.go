@@ -54,8 +54,11 @@ func Middleware(recorder *Recorder, cfg Config) rest.Middleware {
 
 			// 下面几种请求不记。否则登录接口就成了一个不用登录也能往日志表里写数据的口子：
 			//   - 没通过登录校验的（401），以及连用户名都没带的登录请求：它们不是任何一个用户的操作
-			//   - 账号锁定之后的尝试（429）：锁定前的那几次失败已经记下了，后面被挡掉的每一次再来一行只会刷屏
-			if (entry.UserID == 0 && entry.Username == "") || entry.HTTPStatus == http.StatusTooManyRequests {
+			//   - 账号锁定之后的登录尝试（429，没有用户 ID）：锁定前的那几次失败已经记下了，后面被挡掉的每一次再来一行只会刷屏
+			// 429 还有另一个来源：已登录用户的写操作和别的请求撞上了锁。那是一次没有做成的操作，要照常记下来
+			anonymous := entry.UserID == 0 && entry.Username == ""
+			lockedLogin := entry.UserID == 0 && entry.HTTPStatus == http.StatusTooManyRequests
+			if anonymous || lockedLogin {
 				return
 			}
 			recorder.Record(entry)

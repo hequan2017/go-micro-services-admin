@@ -174,13 +174,21 @@ func (m *MenuModel) FindByUser(ctx context.Context, userID uint64) ([]*Menu, err
 		byID[menu.ID] = menu
 	}
 
-	// 一层层往上补上级目录，直到所有 parentId 都能在结果里找到
+	// 一层层往上补上级目录，直到所有 parentId 都能在结果里找到。
+	// 问过却没查到的（上级目录被隐藏了，或者已经不在了）记下来，不再问第二遍：
+	// 不然这种情况下每一轮都凑出同一个 missing，要空转到 maxMenuDepth 才罢休
+	asked := make(map[uint64]struct{})
 	for range maxMenuDepth {
 		var missing []uint64
 		for _, menu := range byID {
-			if _, ok := byID[menu.ParentID]; menu.ParentID != 0 && !ok {
-				missing = append(missing, menu.ParentID)
+			if _, ok := byID[menu.ParentID]; menu.ParentID == 0 || ok {
+				continue
 			}
+			if _, ok := asked[menu.ParentID]; ok {
+				continue
+			}
+			asked[menu.ParentID] = struct{}{}
+			missing = append(missing, menu.ParentID)
 		}
 		if len(missing) == 0 {
 			break
