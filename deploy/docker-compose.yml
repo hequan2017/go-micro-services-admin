@@ -175,6 +175,8 @@ services:
       args:
         NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
     container_name: goms-web
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
     ports:
       - "${WEB_PORT:-80}:80"
     depends_on:

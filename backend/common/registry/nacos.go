@@ -28,6 +28,7 @@ import (
 
 	"github.com/nacos-group/nacos-sdk-go/v2/common/constant"
 	"github.com/zeromicro/go-zero/core/logx"
+	"github.com/zeromicro/go-zero/core/netx"
 	nacosregistry "github.com/zeromicro/zero-contrib/zrpc/registry/nacos"
 	"golang.org/x/net/http/httpproxy"
 	"google.golang.org/grpc/resolver"
@@ -119,7 +120,25 @@ func (c NacosConf) MustRegister(serviceName, listenOn string) {
 		nacosregistry.WithGroup(c.GroupName),
 		nacosregistry.WithWeight(c.Weight)))
 	logx.Must(err)
-	logx.Infof("registered %s (%s) to nacos %v", serviceName, addr, c.Hosts)
+	logx.Infof("registered %s at %s to nacos %v", serviceName, registeredAddr(addr), c.Hosts)
+}
+
+// registeredAddr 是实际注册到 Nacos 的地址。扩展会把监听 0.0.0.0 的地址换成本机 IP（设了 POD_IP 环境变量时用它），
+// 这里按同样的规则算一遍，日志里才是别人拿去连接的地址。直接打印 ListenOn 的话看到的是 0.0.0.0，
+// 排查"注册的地址连不上"时会被它误导
+func registeredAddr(addr string) string {
+	host, portText, err := net.SplitHostPort(addr)
+	if err != nil || (host != "" && host != "0.0.0.0") {
+		return addr
+	}
+	ip := os.Getenv("POD_IP")
+	if ip == "" {
+		ip = netx.InternalIp()
+	}
+	if ip == "" {
+		return addr
+	}
+	return net.JoinHostPort(ip, portText)
 }
 
 // Target 生成 API 服务连接某个 RPC 服务用的 zrpc Target，例如：

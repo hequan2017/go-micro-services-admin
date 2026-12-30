@@ -2,12 +2,14 @@ package registry
 
 import (
 	"bytes"
+	"net"
 	"net/url"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/zeromicro/go-zero/core/logx"
+	"github.com/zeromicro/go-zero/core/netx"
 	"google.golang.org/grpc/resolver"
 )
 
@@ -61,6 +63,24 @@ func TestHidePassword(t *testing.T) {
 
 	// 没配密码时不能调用 ReplaceAll，空串会把 *** 插到每个字符之间
 	assert.Equal(t, "nothing to hide", NacosConf{}.hidePassword("nothing to hide"))
+}
+
+func TestRegisteredAddr(t *testing.T) {
+	// 写明了 IP 的原样返回
+	assert.Equal(t, "10.0.0.8:9101", registeredAddr("10.0.0.8:9101"))
+	assert.Equal(t, "127.0.0.1:9101", registeredAddr("127.0.0.1:9101"))
+
+	// 监听 0.0.0.0 时注册出去的是本机 IP：优先 POD_IP（Kubernetes 里注入的那个），否则是推算出来的内网 IP
+	t.Setenv("POD_IP", "172.21.0.9")
+	assert.Equal(t, "172.21.0.9:9101", registeredAddr("0.0.0.0:9101"))
+
+	t.Setenv("POD_IP", "")
+	got := registeredAddr("0.0.0.0:9101")
+	host, port, err := net.SplitHostPort(got)
+	assert.NoError(t, err)
+	assert.Equal(t, "9101", port)
+	assert.NotEqual(t, "0.0.0.0", host, "日志里不能还是 0.0.0.0，要能看到别人拿去连接的地址")
+	assert.Equal(t, netx.InternalIp(), host)
 }
 
 func TestWarnIfProxied(t *testing.T) {
