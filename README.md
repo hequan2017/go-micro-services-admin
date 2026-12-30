@@ -83,7 +83,7 @@ sequenceDiagram
 | --- | --- | --- |
 | 后端框架 | [go-zero](https://go-zero.dev/)（go-zero + goctl） | v1.11.0 |
 | RPC | gRPC / Protobuf | grpc v1.86.0 |
-| 注册中心 | [Nacos](https://nacos.io/) | 服务端 v3.3.1，客户端 nacos-sdk-go v2.3.5 |
+| 注册中心 | [Nacos](https://nacos.io/) | 服务端 v3.3.2，客户端 nacos-sdk-go v2.3.6 |
 | 数据库 | MySQL + GORM（启动时自动迁移） | MySQL 9.7，gorm v1.31.2 |
 | 缓存 | Redis | 8.12 |
 | 认证 | JWT（HS256）+ Redis 会话 | golang-jwt v5.4.0 |
@@ -228,7 +228,7 @@ GOMS_TEST_DSN='root:pass@tcp(127.0.0.1:3306)/goms_test_example' go test ./rpc/ex
 
 提交之前想按 CI 的口径先查一遍的话，在 `go build` 之前再跑两条：`gofmt -l .` 没有任何输出、`go mod tidy -diff` 没有差异才算通过。
 
-推送到 GitHub 之后，Actions 会带着一个临时的 MySQL 把 gofmt、`go mod tidy`、上面这些检查和前端构建再跑一遍，见[版本与发布](#版本与发布)。
+推送到 GitHub 之后，Actions 会带着一个临时的 MySQL 把 gofmt、`go mod tidy`、上面这些检查和前端的 lint、构建再跑一遍，见[版本与发布](#版本与发布)。
 
 ## 权限模型
 
@@ -289,7 +289,7 @@ if err := l.svcCtx.Checker.Assert(l.ctx, perm.UserCreate); err != nil {
 
 - **异步写入，不拖慢请求**。admin-api 用一个全局中间件收集（`common/oplog`），在内存里攒成一批，交给 system.rpc 落库。队列满了或者落库失败只丢弃并打错误日志，不会重试，也不会影响业务请求。所以日志最多晚一两秒才出现。
 - **密码不会进日志**。请求参数里名字带 `password`、`secret`、`token` 等字样的字段一律换成 `***`；超过 64KB 的请求体不记参数，记下来的参数最多保留 4000 字节，超出的部分截断。
-- **有几种请求故意不记**：查询（`GET`）；没通过登录校验的请求；连用户名都没带的登录请求；账号锁定之后的尝试（返回 429）。后面三种谁都能不登录就发出来，记下来等于开了一个不登录也能往日志表里写数据的口子。
+- **有几种请求故意不记**：查询（`GET`）；没通过登录校验的请求；连用户名都没带的登录请求；账号锁定之后的尝试（登录接口返回 429）。后面三种谁都能不登录就发出来，记下来等于开了一个不登录也能往日志表里写数据的口子。并发写撞上锁返回的 429 不在此列：那是已登录用户的一次操作没有做成，照常记下来。
 - **日志表需要清理**。`system.yaml` 里的 `OperationLogRetentionDays` 是保留天数（模板里是 90），启动后清理一次、之后每天清理一次，分批删除不锁表。不写或写 `0` 表示不自动清理，只能手动在页面上清。
 - **"清理日志"这个操作本身也会被记下来**，而且是在清理之后才写入的，所以查得到是谁在什么时候清过日志。这个操作需要 `system:log:clear` 权限。
 - **新加的页面超级管理员直接能看到**，别的角色要在角色管理里分配之后才看得到。操作日志默认只给超级管理员：种子数据不会把它分给"访客"角色。
@@ -533,7 +533,7 @@ RPC 服务之间靠内网互信，本身不做登录校验，调用者的身份�
    git push origin vX.Y.Z
    ```
 
-3. 剩下的交给 [Actions](https://github.com/hequan2017/go-micro-services-admin/actions)：先跑一遍后端检查（gofmt、`go mod tidy`、build、vet、全部测试，数据层的测试连一个临时的 MySQL）和前端构建，全部通过后自动创建 [Release](https://github.com/hequan2017/go-micro-services-admin/releases)，发布说明就是 `CHANGELOG.md` 里对应版本的那一段。
+3. 剩下的交给 [Actions](https://github.com/hequan2017/go-micro-services-admin/actions)：先跑一遍后端检查（gofmt、`go mod tidy`、build、vet、全部测试，数据层的测试连一个临时的 MySQL）和前端的 lint、构建，全部通过后自动创建 [Release](https://github.com/hequan2017/go-micro-services-admin/releases)，发布说明就是 `CHANGELOG.md` 里对应版本的那一段。
 
 每次推送到 `main` 也会跑同一套检查。测试没通过就不会发 Release：先在 `main` 上修好，再删掉这个还没发布的标签，在修好的提交上重新打。已经发出去的版本不要删标签重打，版本号写错了就再发一个更高的。
 
