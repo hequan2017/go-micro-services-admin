@@ -62,11 +62,27 @@ func cacheErr(err error) error {
 }
 
 // Login 记录 token；同一个用户的多个 token 放在一个 Set 里，过期时间统一续期。
+// 加入和续期一起发：分两次的话，中间进程挂掉会留下一个没有过期时间的键，
+// token 本身过期之后它也不会被回收，统计在线用户时就一直多算一个。
 func (s *Session) Login(ctx context.Context, userID uint64, token string, expireSeconds int) error {
-	if _, err := s.rds.SaddCtx(ctx, tokensKey(userID), token); err != nil {
+	key := tokensKey(userID)
+	var cmds []redis.Cmder
+	err := s.rds.PipelinedCtx(ctx, func(p redis.Pipeliner) error {
+		cmds = append(cmds,
+			p.SAdd(ctx, key, token),
+			p.Expire(ctx, key, time.Duration(expireSeconds)*time.Second))
+		return nil
+	})
+	if err != nil {
 		return cacheErr(err)
 	}
-	return cacheErr(s.rds.ExpireCtx(ctx, tokensKey(userID), expireSeconds))
+	// pipeline 里单条命令出错不会让整批报错，要逐条看
+	for _, cmd := range cmds {
+		if err := cmd.Err(); err != nil {
+			return cacheErr(err)
+		}
+	}
+	return nil
 }
 
 // Logout 删除 token；Set 空了 Redis 会自动回收这个键。
@@ -81,9 +97,53 @@ func (s *Session) Exists(ctx context.Context, userID uint64, token string) (bool
 	return exists, cacheErr(err)
 }
 
-// KickOut 让该用户的全部 token 失效。
+// KickOut 让该用户的全部 token 失效。用在禁用、删除用户和改密码之后，库已经改了才调用，见 afterCommit。
 func (s *Session) KickOut(ctx context.Context, userID uint64) error {
-	_, err := s.rds.DelCtx(ctx, tokensKey(userID))
+	return afterCommit(ctx, func(ctx context.Context) error {
+		_, err := s.rds.DelCtx(ctx, tokensKey(userID))
+		return err
+	})
+}
+
+const (
+	// sideEffectTimeout 是提交之后的那次 Redis 操作（含重试）最多花多久
+	sideEffectTimeout = 2 * time.Second
+	// sideEffectAttempts 是最多试几次
+	sideEffectAttempts = 3
+)
+
+// sideEffectBackoff 是两次尝试之间等多久，按次序用，最后一次之后不用等。测试里会调短
+var sideEffectBackoff = []time.Duration{50 * time.Millisecond, 150 * time.Millisecond}
+
+// afterCommit 执行"数据库已经改了之后"要做的 Redis 操作：踢下线、让权限缓存失效。
+//
+// 库已经改了，这一步必须尽量做成，否则禁用掉的账号还能继续用到 token 过期。有两种情况会让它白白失败：
+//
+//   - 调用方的 ctx 已经超时。SQL 慢一次，把整个 RPC 的时限用完，走到这里时 ctx 已经到期，连 Redis 都没来得及问
+//   - Redis 抖了一下
+//
+// 所以不用调用方的 ctx 计时，另起一个带超时的（ctx 里的值保留，日志还能对上），失败再试几次。
+// 这些操作都是幂等的，重试没有副作用。试完还不行才返回错误，让调用方知道这次操作没有完全生效。
+func afterCommit(ctx context.Context, op func(context.Context) error) error {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sideEffectTimeout)
+	defer cancel()
+
+	var err error
+	for attempt := 1; attempt <= sideEffectAttempts; attempt++ {
+		if attempt > 1 {
+			timer := time.NewTimer(sideEffectBackoff[min(attempt-2, len(sideEffectBackoff)-1)])
+			select {
+			case <-timer.C:
+			case <-ctx.Done():
+				timer.Stop()
+				// 之前的尝试都失败了，报它们的原因，比"超时"更准确
+				return cacheErr(err)
+			}
+		}
+		if err = op(ctx); err == nil {
+			return nil
+		}
+	}
 	return cacheErr(err)
 }
 
@@ -210,13 +270,20 @@ func (c *PermCache) InvalidateAll(ctx context.Context) error {
 func InvalidatePerms(ctx context.Context, rds *redis.Redis, userID uint64) error {
 	// 版本号带上进程号和时间：键过期之后重新开始，也不会和之前的版本号重复
 	version := strconv.Itoa(os.Getpid()) + "-" + strconv.FormatInt(time.Now().UnixNano(), 10)
-	return cacheErr(rds.SetexCtx(ctx, permUserVersionKey(userID), version,
-		int((PermCacheTTL + permUserVersionExtra).Seconds())))
+	// 用户的角色已经写进库了，这一步不能因为调用方超时就放弃，见 afterCommit
+	return afterCommit(ctx, func(ctx context.Context) error {
+		return rds.SetexCtx(ctx, permUserVersionKey(userID), version,
+			int((PermCacheTTL + permUserVersionExtra).Seconds()))
+	})
 }
 
 // InvalidateAllPerms 让所有权限缓存立即失效，在角色的菜单或菜单的权限码变化后调用。
 // 做法是版本号自增；旧版本的键等 TTL 到期后由 Redis 自动回收。
 func InvalidateAllPerms(ctx context.Context, rds *redis.Redis) error {
-	_, err := rds.IncrCtx(ctx, permVersionKey)
-	return cacheErr(err)
+	// 角色或菜单已经写进库了，这一步不能因为调用方超时就放弃，见 afterCommit。
+	// 重试时多自增一次只是让版本号多跳一个数，没有影响
+	return afterCommit(ctx, func(ctx context.Context) error {
+		_, err := rds.IncrCtx(ctx, permVersionKey)
+		return err
+	})
 }

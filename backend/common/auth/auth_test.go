@@ -6,9 +6,11 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/hequan2017/go-micro-services-admin/common/errorx"
 
+	"github.com/alicebob/miniredis/v2"
 	"github.com/zeromicro/go-zero/core/stores/redis"
 	"github.com/zeromicro/go-zero/core/stores/redis/redistest"
 )
@@ -61,6 +63,99 @@ func TestSession(t *testing.T) {
 	}
 	if exists, _ := s.Exists(ctx, userID, "token-b"); exists {
 		t.Error("踢下线后该用户的所有 token 都应该失效")
+	}
+}
+
+// 登录时加入 token 和设置过期时间是一起发的，不会留下没有过期时间的会话键
+func TestLoginSetsExpiry(t *testing.T) {
+	mr := miniredis.RunT(t)
+	s := NewSession(redis.New(mr.Addr()))
+	const userID = 10006
+
+	if err := s.Login(context.Background(), userID, "token-a", 60); err != nil {
+		t.Fatalf("Login 返回错误: %v", err)
+	}
+	if ttl := mr.TTL(tokensKey(userID)); ttl != time.Minute {
+		t.Errorf("会话键的过期时间 = %v，想要 1 分钟", ttl)
+	}
+	// 同一个用户再登录一次，整个键续期，而不是只给新 token 续
+	if err := s.Login(context.Background(), userID, "token-b", 120); err != nil {
+		t.Fatalf("第二次 Login 返回错误: %v", err)
+	}
+	if ttl := mr.TTL(tokensKey(userID)); ttl != 2*time.Minute {
+		t.Errorf("再登录之后会话键的过期时间 = %v，想要 2 分钟", ttl)
+	}
+}
+
+// 踢下线发生在库已经改了之后。调用方的 ctx 这时可能已经超时（SQL 慢，把整个 RPC 的时限用完了），
+// 照样要把人踢掉，不能让禁用掉的账号继续用
+func TestKickOutIgnoresCallerDeadline(t *testing.T) {
+	rds := newTestRedis(t)
+	s := NewSession(rds)
+	const userID = 10007
+	if err := s.Login(context.Background(), userID, "token-a", 60); err != nil {
+		t.Fatalf("Login 返回错误: %v", err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := s.KickOut(ctx, userID); err != nil {
+		t.Fatalf("调用方的 ctx 已经结束时 KickOut 返回错误: %v", err)
+	}
+	if exists, _ := s.Exists(context.Background(), userID, "token-a"); exists {
+		t.Error("踢下线之后 token 还有效")
+	}
+
+	// 权限缓存的失效也一样
+	if err := InvalidatePerms(ctx, rds, userID); err != nil {
+		t.Errorf("调用方的 ctx 已经结束时 InvalidatePerms 返回错误: %v", err)
+	}
+	if err := InvalidateAllPerms(ctx, rds); err != nil {
+		t.Errorf("调用方的 ctx 已经结束时 InvalidateAllPerms 返回错误: %v", err)
+	}
+}
+
+type ctxKey struct{}
+
+// shortenBackoff 把重试之间的等待调到最短，免得测试干等
+func shortenBackoff(t *testing.T) {
+	t.Helper()
+	old := sideEffectBackoff
+	sideEffectBackoff = []time.Duration{time.Millisecond, time.Millisecond}
+	t.Cleanup(func() { sideEffectBackoff = old })
+}
+
+// Redis 抖一下就重试：重试成功不算失败，一直不行才报缓存不可用
+func TestAfterCommitRetries(t *testing.T) {
+	shortenBackoff(t)
+	ctx := context.WithValue(context.Background(), ctxKey{}, "trace-1")
+
+	calls := 0
+	err := afterCommit(ctx, func(ctx context.Context) error {
+		calls++
+		if got := ctx.Value(ctxKey{}); got != "trace-1" {
+			t.Errorf("另起的 ctx 丢了原 ctx 里的值：%v", got)
+		}
+		if calls < 3 {
+			return errors.New("connection reset by peer")
+		}
+		return nil
+	})
+	if err != nil || calls != 3 {
+		t.Errorf("前两次失败、第三次成功：err = %v，调用 %d 次，想要 <nil>、3 次", err, calls)
+	}
+
+	calls = 0
+	err = afterCommit(ctx, func(context.Context) error {
+		calls++
+		return errors.New("dial tcp 10.0.0.1:6379: connection refused")
+	})
+	if errorx.From(err).Code != errorx.CodeServiceUnavailable || calls != sideEffectAttempts {
+		t.Errorf("一直失败：code = %d，调用 %d 次，想要 %d、%d 次",
+			errorx.From(err).Code, calls, errorx.CodeServiceUnavailable, sideEffectAttempts)
+	}
+	if strings.Contains(err.Error(), "10.0.0.1") {
+		t.Error("返回给调用方的错误里不应该带内网地址")
 	}
 }
 
