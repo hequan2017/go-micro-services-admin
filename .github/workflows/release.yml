@@ -1,6 +1,6 @@
 # 测试与发布。
 #
-#   推 main：跑一遍后端检查和前端构建。
+#   推 main：跑一遍后端检查和前端检查（lint + 构建）。
 #   推 v*.*.* 标签：先跑同样的检查，全部通过后自动创建 GitHub Release。
 #                   发布说明取自 CHANGELOG.md 里对应版本的那一段，没写的话用 GitHub 自动生成的。
 #   手动触发：跑检查；选中的是标签时才会发 Release。
@@ -81,7 +81,7 @@ jobs:
           # Node 的版本范围写在 frontend/package.json 的 engines.node 里
           node-version-file: frontend/package.json
 
-      - name: 前端构建
+      - name: 前端检查
         working-directory: frontend
         run: |
           set -euo pipefail
@@ -89,6 +89,9 @@ jobs:
           pnpm -v
           ci() { bash "$GITHUB_WORKSPACE/scripts/ci-run.sh" "$@"; }
           ci "pnpm install" pnpm install --frozen-lockfile
+          # package.json 里的 pnpm lint 带 --fix，会改文件；CI 只检查，不代为修复
+          ci "oxlint" pnpm exec oxlint .
+          ci "eslint" pnpm exec eslint .
           ci "pnpm build" pnpm build
 
   release:
