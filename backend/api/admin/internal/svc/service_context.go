@@ -44,6 +44,9 @@ type ServiceContext struct {
 
 // NewServiceContext 初始化依赖。
 func NewServiceContext(c config.Config) *ServiceContext {
+	// 配置文件里密钥为空时 go-zero 加载就已经失败了，这里再兜一道：不走配置加载进来的也不能带着空密钥跑
+	logx.Must(c.Auth.Validate())
+
 	// 走 Nacos 时由它生成连接地址，否则用 yaml 里的 Endpoints 直连。
 	// go-zero 优先用 Endpoints，这里顺手清掉，免得 yaml 里残留的直连地址把 Nacos 绕过去。
 	if c.Nacos.Enabled {

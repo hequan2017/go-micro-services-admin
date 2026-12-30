@@ -2,6 +2,7 @@
 package jwtx
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
@@ -13,6 +14,20 @@ type Config struct {
 	AccessSecret string
 	// 有效期，秒
 	AccessExpire int64
+}
+
+// ErrEmptySecret 是 AccessSecret 为空时的错误。
+// HS256 拿空密钥照样能签名、验签，库本身不会拒绝，所以不能让服务带着空密钥跑起来。
+// 配置文件这条路径上 go-zero 已经拦了一道（没有标 optional 的字符串字段为空时加载就失败）；
+// Validate 再兜一道，给不走配置加载、直接拼 Config 的地方用。
+var ErrEmptySecret = errors.New("Auth.AccessSecret is empty")
+
+// Validate 检查配置能不能用来签发 token。服务启动时调用，不合法就直接退出进程。
+func (c Config) Validate() error {
+	if c.AccessSecret == "" {
+		return ErrEmptySecret
+	}
+	return nil
 }
 
 // Claims 是 token 里携带的信息。
