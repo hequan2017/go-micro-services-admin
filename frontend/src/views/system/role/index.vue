@@ -120,7 +120,12 @@ const permTreeRef = ref<InstanceType<typeof ElTree>>()
 const menuLoading = ref(false)
 const menuTree = ref<Menu[]>([])
 
+// 每次打开递增的序号。关掉弹窗之后很快又打开了另一个角色的，前一个角色的响应回来得再晚也不采用：
+// 弹窗和树是共用的，否则它会把那个角色勾选的菜单套到当前的树上，一保存就写错了权限
+let permSeq = 0
+
 async function openPermission(row: Role) {
+  const current = ++permSeq
   permDialog.roleId = row.id
   permDialog.roleName = row.name
   permDialog.visible = true
@@ -128,14 +133,17 @@ async function openPermission(row: Role) {
   try {
     // 菜单树（含按钮）和这个角色已经勾选的菜单 ID 一起拿
     const [tree, detail] = await Promise.all([getMenuTree(), getRole(row.id)])
+    if (current !== permSeq) return
     menuTree.value = normalizeMenuTree(tree.list)
     // 树渲染出来之后才能勾选
     await nextTick()
+    if (current !== permSeq) return
     permTreeRef.value?.setCheckedKeys(detail.menuIds)
   } catch {
     // 错误提示已经给出，弹窗里是空的
   } finally {
-    menuLoading.value = false
+    // 已经被更新的打开操作取代时不动 loading，让它跟着最新的那次走
+    if (current === permSeq) menuLoading.value = false
   }
 }
 
