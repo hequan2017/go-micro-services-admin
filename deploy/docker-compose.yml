@@ -1,12 +1,56 @@
-# go-micro-services-admin 配套服务：MySQL、Redis、Nacos
+# go-micro-services-admin 的部署：MySQL、Redis、Nacos 三个配套服务，加上后端三个服务和前端。
 #
-#   docker compose up -d           启动
-#   docker compose logs -f nacos   看日志
-#   docker compose down -v         停止并清空数据
+#   docker compose up -d                         只启动配套服务（本地开发用，后端用 go run 跑）
+#   docker compose up -d mysql redis nacos       同上，写明服务名
+#   docker compose --profile app up -d --build   连应用一起启动（服务器上部署，见 README 的"部署"）
+#   docker compose logs -f admin-api             看日志
+#   docker compose down -v                       停止并清空数据
 #
-# 账号密码可在同目录的 .env 里覆盖（参考 .env.example，.env 已被 git 忽略）。
-# 这里的默认值与 backend 下各服务 etc/*.yaml 里的默认配置一一对应。
+# 应用服务挂在 app 这个 profile 下面：不带 --profile app 时它们不参与，所以本地开发照旧。
+# 账号密码在同目录的 .env 里（参考 .env.example，.env 已被 git 忽略）。
+# 配套服务的默认值与 backend 下各服务 etc/*.yaml 里的默认配置一一对应；
+# 应用服务加载的是 config/ 下的配置模板，值全部来自 .env。
+#
+# 注意：docker compose down -v 会清空数据。
 name: go-micro-services-admin
+
+# 后端三个服务共用的定义：同一个镜像（deploy/Dockerfile 构建），靠各自的 command 区分。
+# 放在 x- 开头的顶级键里，compose 不把它当服务；它们要的值由 deploy/config/*.yaml 里的占位符读取，全在 environment 里。
+# x- 键必须和 services 同级，写进 services 里会被当成一个服务
+x-backend: &backend
+  profiles: ["app"]
+  image: goms/backend:latest
+  restart: unless-stopped
+  build:
+    # Dockerfile 的构建上下文是仓库根目录（go.mod 在 backend/ 下）
+    context: ..
+    dockerfile: deploy/Dockerfile
+    args:
+      GOPROXY: ${GOPROXY:-https://proxy.golang.org,direct}
+  environment: &backend-env
+    TZ: ${TZ:-Asia/Shanghai}
+    MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-Root123456}
+    REDIS_PASSWORD: ${REDIS_PASSWORD:-Redis123456}
+    NACOS_HOST: nacos:8848
+    NACOS_USERNAME: nacos
+    # 管理员账号。控制台登录和后端连接 Nacos 用的是同一个，初始化方法见 README 的"快速开始"
+    NACOS_PASSWORD: ${NACOS_ADMIN_PASSWORD:-nacos}
+  depends_on:
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    nacos:
+      condition: service_healthy
+  deploy:
+    resources:
+      limits:
+        memory: 512m
+  logging:
+    driver: json-file
+    options:
+      max-size: "20m"
+      max-file: "5"
 
 services:
   mysql:
@@ -81,6 +125,70 @@ services:
       timeout: 5s
       retries: 20
       start_period: 60s
+
+  # ===================== 应用（--profile app） =====================
+
+  # RPC 服务不把端口映射到宿主机：它们不做登录校验，只让同一个 compose 网络里的 admin-api 访问
+  system-rpc:
+    <<: *backend
+    container_name: goms-system-rpc
+    command: ["./system-rpc", "-f", "etc/system.yaml"]
+
+  example-rpc:
+    <<: *backend
+    container_name: goms-example-rpc
+    command: ["./example-rpc", "-f", "etc/example.yaml"]
+
+  admin-api:
+    <<: *backend
+    container_name: goms-admin-api
+    command: ["./admin-api", "-f", "etc/admin-api.yaml"]
+    environment:
+      <<: *backend-env
+      # 签发登录 token 的密钥。为空时 admin-api 拒绝启动（容器会一直重启，日志里写着原因）
+      ADMIN_JWT_SECRET: ${ADMIN_JWT_SECRET:-}
+    ports:
+      # 只绑在回环地址上：外面从前端（web 服务）的 80 端口进来，/api 由 Nginx 转过来。
+      # 留着它是给服务器本机排障和跑 scripts/smoke.sh 用的
+      - "127.0.0.1:${API_PORT:-8888}:8888"
+    depends_on:
+      system-rpc:
+        condition: service_started
+      example-rpc:
+        condition: service_started
+    healthcheck:
+      # 存活探针：进程还在、能响应请求。依赖是否就绪看 /readyz，那是给编排系统用的
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8888/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # 前端：Nginx 托管打包出来的静态文件，并把 /api 转发给 admin-api（见 nginx.conf）
+  web:
+    profiles: ["app"]
+    image: goms/web:latest
+    restart: unless-stopped
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.frontend
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+    container_name: goms-web
+    ports:
+      - "${WEB_PORT:-80}:80"
+    depends_on:
+      admin-api:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
 
 volumes:
   mysql-data:

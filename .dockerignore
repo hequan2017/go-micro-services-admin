@@ -1,0 +1,12 @@
+# 构建镜像时的上下文是仓库根目录（deploy/Dockerfile 和 deploy/Dockerfile.frontend 都要同时看到
+# backend/ 和 frontend/），下面这些不需要进镜像，排除掉可以让构建更快，也免得把本地的东西带进生产。
+.git
+**/node_modules
+frontend/dist
+frontend/coverage
+frontend/.vite
+backend/bin
+**/*.exe
+**/*.local.yaml
+deploy/.env
+*.log

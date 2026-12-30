@@ -1,0 +1,22 @@
+# example.rpc 在容器里加载的配置。本地开发用 backend/rpc/example/etc/example.yaml，两边的新增配置项要一起加。
+#
+# 花括号里的名字是环境变量，加载时被替换成它的值（见 deploy/docker-compose.yml 的 environment，
+# 值来自 deploy/.env）。没有设的环境变量会被替换成空串，所以这个文件里不要写美元符号。
+
+Name: example.rpc
+ListenOn: 0.0.0.0:9102
+
+# example 服务独占的库。库不存在时自动创建，表结构启动时自动迁移。
+# 密码里如果有 @ : / 这类字符，要按 MySQL DSN 的规则写成百分号转义的形式
+DataSource: root:${MYSQL_ROOT_PASSWORD}@tcp(mysql:3306)/admin_example
+
+Nacos:
+  Enabled: true
+  Hosts:
+    - ${NACOS_HOST}
+  NamespaceId: public
+  GroupName: DEFAULT_GROUP
+  Username: ${NACOS_USERNAME}
+  Password: ${NACOS_PASSWORD}
+  # 注册到 Nacos 的 IP。容器里留空即可：自动取到的是 compose 网络内的地址，admin-api 能连上
+  Ip: ""

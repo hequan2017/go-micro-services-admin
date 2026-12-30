@@ -27,8 +27,8 @@ pnpm dev
 
 - `.env`：`VITE_APP_TITLE`，显示在登录页、侧边栏和浏览器标签上。
 - `.env.development` / `.env.production`：`VITE_API_BASE_URL`，接口前缀，默认都是 `/api/v1`。
-  开发时由 Vite 代理到 admin-api。部署时在 Nginx 等网关里把 `/api` 转发到 admin-api；
-  前后端域名不同的话，直接把它改成后端的完整地址，admin-api 已经允许跨域。
+  开发时由 Vite 代理到 admin-api。部署时在 Nginx 等网关里把 `/api` 转发到 admin-api，仓库自带的写法在
+  `deploy/nginx.conf`（见根目录 README 的[部署](../README.md#部署)）；前后端域名不同的话，直接把它改成后端的完整地址，admin-api 已经允许跨域。
 
 ## 目录
 

@@ -117,11 +117,16 @@ go-micro-services-admin/
 ├── frontend/                     # Vue 3 单页应用
 │   └── src/{api,components,composables,constants,directives,layouts,router,stores,styles,types,utils,views}
 ├── .github/workflows/           # 推 main 跑测试；推 v* 标签自动发 Release（release.yml）
-├── deploy/
-│   ├── docker-compose.yml        # MySQL + Redis + Nacos
+├── deploy/                      # 部署，见[部署](#部署)
+│   ├── docker-compose.yml        # MySQL + Redis + Nacos；带 --profile app 时连应用一起
+│   ├── Dockerfile                # 后端三个服务共用的镜像（多阶段构建）
+│   ├── Dockerfile.frontend       # 前端镜像（打包 + Nginx）
+│   ├── nginx.conf                # 前端的 Nginx 配置，/api 转发给 admin-api
+│   ├── config/                   # 应用在容器里加载的配置模板，值从 .env 来
 │   └── .env.example
 ├── scripts/
 │   ├── ci-run.sh                 # Actions 里跑检查命令用：失败时把出错的部分贴成注解
+│   ├── deploy.sh                 # 服务器上的部署脚本：构建、启动、等就绪、冒烟测试
 │   └── smoke.sh                  # 后端冒烟测试
 ├── CHANGELOG.md                  # 更新日志，Release 的发布说明取自这里
 └── README.md
@@ -141,6 +146,8 @@ docker compose up -d
 ```
 
 全部用默认值就能跑通。想改密码或端口的话，先 `cp .env.example .env` 再改（`.env` 不会提交）。
+
+这个命令只启动配套服务，本地开发的后端用 `go run` 跑。把应用也放进容器是另一回事，走 [deploy.sh](#部署)，不会在这里被带起来。
 
 三个容器都健康之后（`docker compose ps`），初始化 Nacos 的管理员密码。Nacos 3 默认开启鉴权，管理员用户名固定是 `nacos`，密码只在这里设置一次：
 
@@ -442,6 +449,103 @@ const statusLabel = (status: number) => statusItems.value.find((item) => item.va
    goctl 不会覆盖已有的文件，只生成新接口的 handler、logic 和 `types.go`。它还会顺手生成一个空的 `internal/middleware/auth_middleware.go`，项目用的是 `common/middleware` 里的实现，把它删掉即可。logic 里记得调用 `Checker.Assert`。
 
 6. **在菜单管理里加一个菜单**，"组件路径"填 `src/views` 下对应的文件（例如 `order/list/index`），前端会按菜单自动注册路由；再给它分配"查看"按钮和权限码。超级管理员不用分配就能看到，其它角色要分配之后才能看到。
+
+   要进容器部署的话还有三处：`deploy/Dockerfile` 里多编一个二进制，`deploy/config/` 下多一份它的配置，`deploy/docker-compose.yml` 里照着 `example-rpc` 加一个服务。
+
+## 部署
+
+一台装了 Docker（带 compose 插件）的服务器就能跑。后端三个服务和前端各打成镜像，和 MySQL、Redis、Nacos 放在同一个 compose 项目里；前端由 Nginx 托管，`/api` 在容器网络里直接转给 admin-api，浏览器只和 80 端口打交道。
+
+```mermaid
+flowchart LR
+    B[浏览器] -->|:80| W[web<br/>Nginx：静态文件，/api 转发]
+    W -->|/api| A[admin-api]
+    A --> S[system-rpc] & E[example-rpc]
+    A -.-> R[(Redis)]
+    S -.-> R
+    S & E -.-> M[(MySQL)]
+    A & S & E -.-> N[(Nacos)]
+```
+
+- **只有前端对外**：web 容器占用 `WEB_PORT`（默认 80）。admin-api 的 8888 只绑在服务器的 `127.0.0.1` 上，留给排障和 `scripts/smoke.sh`；两个 RPC 服务完全不映射端口，它们不做登录校验，只有同一个 compose 网络里的 admin-api 能连。
+- **应用服务挂在 `app` 这个 profile 下**：`docker compose up -d` 照旧只起 MySQL、Redis、Nacos（本地开发用），`docker compose --profile app up -d --build` 才连应用一起。
+
+### 第一次部署
+
+1. 把仓库放到服务器上（`git clone` 或直接上传），进到 `deploy/` 目录：
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   按里面的注释填：三个基础服务的密码，以及"应用"那一段的 `NACOS_ADMIN_PASSWORD` 和 `ADMIN_JWT_SECRET`。后者是签发登录 token 的密钥，至少 32 个字符：
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+   `.env` 不会被提交。
+
+2. 起配套服务，并初始化 Nacos 的管理员密码（和[快速开始](#1-启动配套服务)里是同一个操作）：
+
+   ```bash
+   docker compose up -d mysql redis nacos
+   docker compose ps                   # 三个都 healthy 之后
+   curl -X POST 'http://127.0.0.1:8080/v3/auth/user/admin' -d 'password=你的密码'
+   ```
+
+   这个密码要和 `.env` 里的 `NACOS_ADMIN_PASSWORD` 一致，后端靠它连接 Nacos。
+
+3. 回到仓库根目录，一条命令部署：
+
+   ```bash
+   bash scripts/deploy.sh
+   ```
+
+   它会检查 `.env` 里必填的项、拉配套服务的镜像、构建后端和前端镜像、启动，等 admin-api 就绪，最后跑一遍 `scripts/smoke.sh`。管理员的密码不是默认值的话，冒烟测试要用你的账号登录：
+
+   ```bash
+   ADMIN_PASS='你的密码' bash scripts/deploy.sh
+   ```
+
+   国内网络构建慢的话，把 `.env` 里 `GOPROXY`、`NPM_REGISTRY` 换成注释里给的镜像站。
+
+### 日常更新
+
+```bash
+git pull
+bash scripts/deploy.sh               # 全部更新
+bash scripts/deploy.sh web           # 只改了前端
+bash scripts/deploy.sh admin-api     # 只动了 admin-api
+```
+
+库里的数据不会被动：表结构由服务启动时增量迁移，种子数据只在表为空时写入。模板后来新增的页面（比如字典管理）不会自动出现在已有的库里，要到菜单管理里加一次。
+
+常用的排查命令，在 `deploy/` 下执行：
+
+```bash
+docker compose --profile app ps                                  # 谁在跑、健康不健康
+docker compose --profile app logs -f --tail=100 admin-api
+curl -s http://127.0.0.1:8888/readyz                             # Redis 和两个 RPC 是不是都通了
+```
+
+回到上一个版本：`git checkout <上一个版本的标签>` 之后重新跑 `bash scripts/deploy.sh`。表结构的迁移只加不减，旧版本多半还能用；跨了大版本的话先备份数据库。
+
+### 部署用的配置
+
+应用在容器里加载的不是 `backend/**/etc/*.yaml`，而是 `deploy/config/` 下的同名文件，里面的值全部写成占位符，从环境变量读：
+
+```yaml
+DataSource: root:${MYSQL_ROOT_PASSWORD}@tcp(mysql:3306)/admin_system
+```
+
+这些变量由 compose 从 `.env` 带进容器（见 `docker-compose.yml` 里应用服务的 `environment`）。几个约定：
+
+- **占位符是拿 `os.ExpandEnv` 对整个文件展开的**：没设的环境变量会变成空串，也不支持默认值语法；文件里不能出现别的美元符号，注释里也不行，会被当成变量吃掉。
+- **没填 `ADMIN_JWT_SECRET` 时 admin-api 起不来**：密钥是空的服务拒绝启动，容器会一直重启，原因在日志里。
+- **新增配置项时两边一起改**：`etc/*.yaml` 和 `deploy/config/*.yaml` 各有一份。每个服务的 `internal/config` 包里有一个测试会把部署模板真的加载一遍，模板漏了必填字段会直接失败。
+- **MySQL 的密码里如果有 `@`、`:`、`/` 这类字符**，拼进 DSN 会被当成分隔符。换成只含字母数字的密码，或者按 MySQL 的规则做百分号转义之后再填。
+- **时区**：应用容器和 MySQL 容器用的是同一个 `TZ`（默认 `Asia/Shanghai`）。库里的时间是不带时区的本地时间，两边要一致。
 
 ## 配置说明
 
