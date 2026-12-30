@@ -51,7 +51,7 @@ services:
       retries: 10
 
   nacos:
-    image: nacos/nacos-server:v3.3.1
+    image: nacos/nacos-server:v3.3.2
     container_name: goms-nacos
     restart: unless-stopped
     environment:
