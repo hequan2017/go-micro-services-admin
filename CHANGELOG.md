@@ -6,6 +6,16 @@
 
 ## [未发布]
 
+## [v1.2.0] - 2026-12-30
+
+### 新增
+
+- **容器化部署**：`deploy/` 下新增后端和前端的 Dockerfile、Nginx 配置、部署用的配置模板（`deploy/config/`）和部署脚本 `scripts/deploy.sh`。`docker compose --profile app up -d --build` 把后端三个服务和前端连同 MySQL、Redis、Nacos 一起跑起来；`bash scripts/deploy.sh` 在这之上还会检查 `.env` 里必填的项、等 admin-api 就绪、跑一遍冒烟测试。已有部署升级到新版本，`git pull` 之后再跑一次即可，库里的数据不会被动。应用服务挂在 `app` 这个 profile 下，本地开发的 `docker compose up -d` 照旧只起三个配套服务。
+  - 部署后只有前端的 80 端口对外：admin-api 的 8888 只绑在服务器的 `127.0.0.1` 上，留给排障和冒烟测试；RPC 服务完全不映射端口。
+  - `deploy/.env.example` 新增 `NACOS_ADMIN_PASSWORD`、`ADMIN_JWT_SECRET`、`API_PORT`、`WEB_PORT`、`GOPROXY`、`NPM_REGISTRY`。`ADMIN_JWT_SECRET` 是签发登录 token 的密钥，必填，至少 32 个字符。
+- admin-api 启动时校验 JWT 密钥（`jwtx.Config.Validate`），为空直接退出。走配置文件时 go-zero 加载本来就会拦住空字符串，这一道是给直接拼 `Config` 的调用方兜的。
+- 每个服务的 `internal/config` 包多了一个测试，把部署模板真的加载一遍，模板漏了必填字段会直接失败。`jwtx` 之前没有测试，补上了签发、验签、过期和空密钥的用例。
+
 ## [v1.1.0] - 2026-12-30
 
 ### 新增
@@ -29,6 +39,7 @@
 - 登录时"加入会话"和"设置过期时间"合并成一次 Redis 往返。之前分两次发，中间进程挂掉会留下一个没有过期时间的会话键，首页的"在线用户"就一直多算一个。
 - **前端：角色"分配权限"弹窗的竞态。** 先打开角色 A 的弹窗、关掉、马上打开角色 B 的，如果 A 的请求回来得晚，A 勾选的菜单会套在 B 的树上，一点保存就把 A 的权限写给了 B。现在回来晚的那次响应直接丢弃。
 
-[未发布]: https://github.com/hequan2017/go-micro-services-admin/compare/v1.1.0...HEAD
+[未发布]: https://github.com/hequan2017/go-micro-services-admin/compare/v1.2.0...HEAD
+[v1.2.0]: https://github.com/hequan2017/go-micro-services-admin/compare/v1.1.0...v1.2.0
 [v1.1.0]: https://github.com/hequan2017/go-micro-services-admin/compare/v1.0.0...v1.1.0
 [v1.0.0]: https://github.com/hequan2017/go-micro-services-admin/compare/1...v1.0.0
